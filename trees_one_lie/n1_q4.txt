@@ -1,0 +1,31 @@
+: 
+Y: 
+YY: 
+YYY: 
+YYYY= 0
+YYYN= 0
+YYN: 
+YYNY= 0
+YYNN= 0
+YN: 
+YNY: 
+YNYY= 0
+YNYN= 0
+YNN: 1
+YNNY= 1
+YNNN= 0
+N: 1
+NY: 1
+NYY: 
+NYYY= 1
+NYYN= 1
+NYN: 1
+NYNY= 1
+NYNN= 0
+NN: 1
+NNY: 1
+NNYY= 1
+NNYN= 0
+NNN: 
+NNNY= 0
+NNNN= 0

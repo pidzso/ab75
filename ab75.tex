@@ -1,0 +1,950 @@
+\documentclass[11pt]{article}
+\usepackage[hmargin=1in,vmargin=0.9in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{tikz}
+\usepackage{xurl}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={Finding one excellent element when two or more answers may be lies},pdfauthor={Bal\'azs Pej\'o}}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+\newtheorem{example}[theorem]{Example}
+\newtheorem{question}[theorem]{Question}
+\theoremstyle{plain}
+\newtheorem{mainthm}{Theorem}
+\renewcommand{\themainthm}{\Alph{mainthm}}
+
+\newcommand{\mis}{\operatorname{mis}}
+\newcommand{\Pj}{\mathsf{P}}
+
+\title{Finding one excellent element\\ when two or more answers may be lies}
+\author{Bal\'azs Pej\'o\\[2pt] {\small CrySyS Lab, Budapest University of Technology and Economics, Budapest, Hungary}\\ {\small\texttt{pejo@crysys.hu}}}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+An unknown subset $E$ of an $n$-element set, possibly empty, is searched by adaptive questions ``does $F$ meet $E$?'', and at most $e$ answers may be false. At the end one must name an element of $E$ or state correctly that $E$ is empty. Let $A_e(n)$ be the least number of questions that suffices in the worst case. Gupta and Katona asked for $A_1(n)$; de Gaspari posted an answer, a dynamic program, in December 2026. We study $e\ge2$. Let $L_2(m)$ be the least $q$ with $m\bigl(1+q+\binom q2\bigr)\le2^q$, and let $q_e(m)$ be the R\'enyi--Ulam number for $m$ objects and $e$ lies. We prove that $A_2(n)$ is $L_2(n+1)$ or $L_2(n+1)+1$ for every $n$, that $A_2(n)=q_2(n+1)$ on a set of positive lower density, and that $A_2(n)=q_2(n+1)+1$ for $490$ explicit values of $n$, the least being $1523$, and for $n=15$. Strategies whose YES-answered questions form a chain are optimal for one lie, but not for two. For every $e$ we give an arithmetic condition under which $A_e(n)$ exceeds the volume bound; it yields $A_3(4095)=24$, while $q_3(4096)=23$. For one lie we give a recursion that decides in $O(q)$ steps whether $q$ questions suffice. The proofs use finite computations.
+\end{abstract}
+
+\noindent\textbf{Keywords:} combinatorial search, group testing, excellent element, R\'enyi--Ulam game, search with lies, adaptive strategy.
+
+\noindent\textbf{MSC 2020:} 68P10 (primary); 90B40, 91A46, 94A50 (secondary).
+
+\section{Introduction}\label{sec:intro}
+
+Some of $n$ rock samples are radioactive, perhaps none, and one radioactive sample is needed. A test takes any set of samples and reports whether at least one of them is radioactive. How many tests are needed if a few of the reports may be wrong? This is the setting of Gupta and Katona \cite{GK26}. The special elements are called \emph{excellent}, because one of them is wanted, and not all of them have to be found.
+
+Formally, let $[n]=\{1,\dots,n\}$ and let $E\subseteq[n]$ be the unknown set of excellent elements, possibly empty. A \emph{query} is a set $F\subseteq[n]$; its true answer is YES if $F\cap E\ne\emptyset$ and NO otherwise. Queries are chosen adaptively, that is, each may depend on the earlier answers, and at most $e$ of the answers are false (\emph{lies}). At the end the questioner must name an element that certainly belongs to $E$, or state correctly that $E=\emptyset$. Let $A_e(n)$ be the least number of queries that suffices in the worst case. Without lies $A_0(n)=\lceil\log_2(n+1)\rceil$, a result of Katona \cite[Theorem~1.2]{GK26}. Gupta and Katona determined the non-adaptive minimum for one lie, $2n+1$, and posed as Problem~2: ``Determine the adaptive complexity of the problem $P_n(?\to1)$ in the case of at most $1$ lie'' \cite{GK26}. In our notation this asks for $A_1(n)$.
+
+Problem~2 has a public answer. In December 2026, T.~de Gaspari posted two repositories with proofs in Lean \cite{dG1,dG2}, not refereed. They contain an exact criterion for every $n$, evaluated by a table in $O(qn^2)$ operations for $q$ queries; the example that $14$ elements need seven queries and $15$ elements need eight; the statement that $A_1(n)$ is within one of the volume bound; and an infinite family in which the volume bound is not attained. This paper is mainly about adaptive search with two or more lies. Gupta and Katona \cite{GK26} ask about several lies only for non-adaptive search, for which \cite{dG1} gives $n(t+1)+t$ for $t$ lies; for adaptive search with two or more lies \cite{dG1,dG2} give only general finite procedures. For one lie we add an independent proof in the form of a short recursion, and some consequences (Section~\ref{sec:one}).
+
+\paragraph{The comparison with the R\'enyi--Ulam game.} If exactly one element of an $m$-element set is excellent, and it is to be identified by arbitrary yes-no questions with at most $e$ lies, one obtains the game of R\'enyi and Ulam. Let $q_e(m)$ be the least number of questions that suffices there. For $r\ge0$ put
+\[
+V_r(q)=\sum_{i=0}^{r}\binom qi,\qquad L_e(m)=\min\{q:\ m\,V_e(q)\le2^q\},
+\]
+and $V_r(q)=0$ for $r<0$. Each of the $m$ objects is compatible with $V_e(q)$ of the $2^q$ answer sequences, so $q_e(m)\ge L_e(m)$. This is the \emph{volume bound}. In our problem the $n+1$ sets $\emptyset,\{1\},\dots,\{n\}$ must be told apart, and therefore (Corollary~\ref{cor:lower})
+\begin{equation}\label{eq:basic}
+A_e(n)\ \ge\ q_e(n+1)\ \ge\ L_e(n+1).
+\end{equation}
+The questions are weaker than in the R\'enyi--Ulam game, since a query never contains the ``object'' $\emptyset$, and the unknown set may have many elements. We ask what this costs.
+
+A \emph{chain strategy} is a strategy in which, on every path of the decision tree, the YES-answered queries are pairwise comparable under inclusion. Let $C_e(n)\ge A_e(n)$ be the least number of queries of a chain strategy. Write $V(q)=V_2(q)=1+q+\binom q2$.
+
+\begin{mainthm}\label{thm:A}
+For every $n\ge1$, both $A_2(n)$ and $C_2(n)$ lie in $\{L_2(n+1),\,L_2(n+1)+1\}$. Hence
+\[
+q_2(n+1)\le A_2(n)\le q_2(n+1)+1 .
+\]
+\end{mainthm}
+
+Both values occur. The lower one occurs on a set of positive density.
+
+\begin{mainthm}\label{thm:B}
+Let $q\ge9$ and $n\ge1$ with $(n+1)V(q)\le\frac{71}{128}2^q$. Then $C_2(n)\le q$. Consequently $A_2(n)=q_2(n+1)=L_2(n+1)=q$ for all $n$ with
+\begin{equation}\label{eq:interval}
+\frac{2^{q-1}}{V(q-1)}<n+1\le\frac{71}{128}\cdot\frac{2^q}{V(q)} .
+\end{equation}
+The set of all $n$ that satisfy \eqref{eq:interval} for some $q\ge9$ has lower density $\frac7{64}$ and upper density $\frac{14}{71}$.
+\end{mainthm}
+
+For the upper value put $G(j)=\binom j2-j-1$ and, for integers $h\ge1$ and $q$,
+\begin{equation}\label{eq:Delta}
+\Delta(h,q)=\begin{cases}0&\text{if $h$ is even or }q\equiv1\pmod4,\\ q-2&\text{if $h$ is odd and }q\equiv3\pmod4,\\ (q-2)/2&\text{if $h$ is odd and $q$ is even.}\end{cases}
+\end{equation}
+
+\begin{mainthm}\label{thm:C}
+\textup{(a)} Let $q\ge8$, let $m=\lfloor2^q/V(q)\rfloor$ be even, and let $s=2^q-mV(q)$. Suppose that $s<G(q-2)$, that $s\ge2\Delta(m/2,q)$, and that
+\begin{equation}\label{eq:R}
+\Bigl|\bigl(2s_1-\tfrac m2\bigr)\tbinom{q-2}2-\tfrac m2(q-2)\Bigr|>s\qquad\text{for all integers }0\le s_1\le\tfrac m2 .
+\end{equation}
+If $q\ge50$ or $q\in\{18,24,28,42,48\}$, then
+\[
+q_2(m)=L_2(m)=q\qquad\text{and}\qquad A_2(m-1)=q+1 .
+\]
+Exactly $490$ values $q\le2000$ satisfy the hypotheses; the five listed values are the only ones below $50$.
+
+\textup{(b)} $A_2(15)=11$, while $q_2(16)=10$.
+\end{mainthm}
+
+The first three values of $q$ in part (a) give $A_2(1523)=19$, $A_2(55737)=25$ and $A_2(659545)=29$, each one more than the R\'enyi--Ulam number of $n+1$ objects. We do not know whether infinitely many $q$ satisfy the hypotheses.
+
+\begin{mainthm}\label{thm:D}
+$A_2(7)=9$ and $C_2(7)=10$. So chain strategies are not optimal for two lies.
+\end{mainthm}
+
+For one lie the situation is different: $A_1(n)=C_1(n)$ for every $n$ (Theorem~\ref{thm:one}).
+
+The lower bounds above come from a condition that applies to every number of lies. Put
+\[
+G_e(j)=V_e(j)-2V_{e-1}(j)=\tbinom je-V_{e-1}(j),
+\]
+so that $G_2=G$.
+
+\begin{mainthm}\label{thm:E}
+Let $e\ge1$ and $q\ge2$, let $m\ge2$ be even, and let $s=2^q-mV_e(q)\ge0$. Suppose that
+\begin{enumerate}
+\item[\textup{(i)}] $s<G_e(q-2)$ and $s<\binom{q-1}e$;
+\item[\textup{(ii)}] $\frac m2V_e(q-2)>2^{q-2}$;
+\item[\textup{(iii)}] $\bigl|(2s_1-\frac m2)\binom{q-2}e-\frac m2\binom{q-2}{e-1}\bigr|>s$ for all integers $0\le s_1\le\frac m2$.
+\end{enumerate}
+Then $A_e(m-1)>q$. In particular, let $V_e(q)=2^b$ be a power of two and $m=2^{q-b}\ge4$, and suppose that $G_e(q-2)>0$, that $2V_e(q-2)>V_e(q)$, and that no integer $0\le s_1\le\frac m2$ satisfies $(4s_1-m)(q-1-e)=me$. Then $L_e(m)=q$ and $A_e(m-1)\ge q+1$.
+\end{mainthm}
+
+\begin{mainthm}\label{thm:F}
+$A_3(4095)=C_3(4095)=24$, while $q_3(4096)=23$.
+\end{mainthm}
+
+The number $q_3(4096)=23$ is the length of the perfect binary Golay code. Its $4096$ codewords can be identified by $23$ questions with three lies, but one excellent element among $4095$ cannot be found with $23$ queries.
+
+\paragraph{Relation to earlier work.} For one lie the R\'enyi--Ulam number was determined by Pelc \cite{Pe87} (see also \cite{OW08}): $q_1(m)$ is the least $q$ with $m(q+1)\le2^q$ if $m$ is even, and with $m(q+1)+(q-1)\le2^q$ if $m$ is odd. For two lies Guzicki \cite{Gu90} determined $q_2(m)$ for every $m$; for three lies the game was solved by Deppe \cite{De00} for more than $265$ objects.
+
+Rivest, Meyer, Kleitman, Winklmann and Spencer \cite{RMK78} studied the R\'enyi--Ulam game with \emph{comparison questions} ``is $x\le c$?''. As we recall in Section~\ref{sec:chain}, their upper bound applies to our problem and gives
+\begin{equation}\label{eq:rivest}
+A_e(n)\le C_e(n)\le L_e(n+1)+e .
+\end{equation}
+For two lies we know of no earlier result on finding an excellent element. Theorem~2 of \cite{RMK78} gives $A_2(n)\le L_2(n+1)+2$ through comparison questions; Theorem~\ref{thm:A} improves this to $L_2(n+1)+1$. We know of no earlier lower bound above the R\'enyi--Ulam number $q_e(n+1)$ for this problem with two or more lies. The case $e=1$ of the second part of Theorem~\ref{thm:E} is due to de Gaspari \cite{dG2}. A lower bound that looks two questions ahead is not new as an idea: Jandhyala \cite{Ja26} (a preprint) uses a congruence two questions deep to show that a certain position of the three-lie game with unrestricted questions is lost. Here the obstruction comes from the restricted family of questions. Games with other restrictions on the questions have been studied too, for example questions that are unions of at most four intervals \cite{CR20} and questions of bounded size \cite{FMSL23}. To our knowledge, Theorems~\ref{thm:B}, \ref{thm:C}, \ref{thm:D} and~\ref{thm:F}, and Theorem~\ref{thm:E} for $e\ge2$, are new, except for the statements about $q_2$ and $q_3$ alone.
+
+\paragraph{The idea of the proofs.} After some answers, call a set $E$ alive if at most $e$ of the answers are false for $E$. Two disjoint alive sets can never be served by the same final statement. So at any moment every family of pairwise disjoint alive sets must be told apart by the remaining queries, and it can be counted by volume. The lower bound \eqref{eq:basic} takes the empty set and the singletons. A better family exists after two YES answers to queries $F_1$ and $F_2$. An element $u\in F_1\setminus F_2$ and an element $v\in F_2\setminus F_1$ each contradict one answer, but the pair $\{u,v\}$ contradicts none, so it is a heavier object than $u$ and $v$ together. For one lie this pairing is due to de Gaspari \cite{dG2}. Because of this pair, a strategy with little spare volume cannot mix the inside and the outside of $F_1$ in its second query. This makes the weights move in coarse steps, and in Theorem~\ref{thm:E} the steps miss the target.
+
+For the upper bounds we use chain strategies. If the YES-answered queries form a chain, then every alive set contains an alive element, and only the $n+1$ sets $\emptyset,\{1\},\dots,\{n\}$ matter. The problem becomes a game on a few integers. In this game a query can always be chosen so that the two answers have nearly equal weight, and a finite table of positions with eight questions left finishes the proof of Theorem~\ref{thm:A}.
+
+\paragraph{What is proved by hand and what is computed.} Theorem~\ref{thm:E} and the reductions are proved by hand. The computations decide finite games: the positions of the two-lie chain game with eight questions left (for Theorems~\ref{thm:A}, \ref{thm:B} and~\ref{thm:C}), the same game from the start with at most twelve questions (for Theorems~\ref{thm:A}, \ref{thm:C} and~\ref{thm:D}) and the sweeps of Proposition~\ref{prop:small}(b) (for Theorem~\ref{thm:A}), the one-lie chain game with at most eight questions left (for Theorem~\ref{thm:one}), some positions of the R\'enyi--Ulam game with at most ten questions left (for Theorem~\ref{thm:C}), and explicit strategies (for Theorems~\ref{thm:C}, \ref{thm:D} and~\ref{thm:F}). Table~\ref{tab:two} also uses searches for refutations, and the number $490$ is a count in exact integers. Section~\ref{sec:comp} describes them.
+
+\section{Disjoint families and chain strategies}\label{sec:prelim}
+
+\subsection{Strategies, mismatches, alive sets}
+
+A strategy is a binary decision tree. Each inner node carries a query and has a YES child and a NO child; each leaf carries a \emph{label}, which is an element of $[n]$ or the word ``empty''. At a node $v$, and for $E\subseteq[n]$, let $\mis(E)$ be the number of YES-answered queries on the path to $v$ that are disjoint from $E$ plus the number of NO-answered queries on that path that meet $E$. So $\mis(E)$ counts the answers that are false if $E$ is the unknown set. The set $E$ is \emph{alive} at $v$ if $\mis(E)\le e$, and \emph{dead} otherwise. The strategy is \emph{correct} if at every leaf each alive nonempty set contains the label and the empty set is alive only if the label is ``empty''; in particular, a leaf labelled ``empty'' has no alive nonempty set.
+
+Since $\mis(E)$ does not decrease along a path, a leaf can be replaced by a tree of dummy queries whose leaves all carry the old label: a set alive at a new leaf was alive at the old one. So we may assume that a strategy with at most $q$ queries is a complete binary tree of depth $q$. A node is at \emph{level} $j$ if $j$ queries are left below it.
+
+An \emph{object} with $u$ mismatches at level $j$ has \emph{weight} $V_{e-u}(j)$. For $j\ge1$ we have
+\begin{equation}\label{eq:cons}
+V_r(j)=V_r(j-1)+V_{r-1}(j-1),\qquad V_r(j-1)-V_{r-1}(j-1)=\tbinom{j-1}r .
+\end{equation}
+Under a query, an object keeps its number of mismatches in one child and gets one more in the other. By \eqref{eq:cons}, its weight at level $j$ is the sum of its weights in the two children. We call this \emph{conservation of weight}.
+
+A state of the R\'enyi--Ulam game with $e$ lies is a finite collection of objects, each with a number of mismatches; a question is any subset of the objects; the answer YES adds a mismatch to the objects outside the question, and NO to those inside it. The state is \emph{won} with $j$ questions if the questioner can reach, whatever the answers, a state with at most one object that has at most $e$ mismatches. Thus $q_e(m)$ is the least $q$ such that $m$ objects without mismatches are won with $q$ questions. A won state at level $j$ has total weight at most $2^j$, because an object with $u\le e$ mismatches is alive at exactly $V_{e-u}(j)$ of the $2^j$ leaves below.
+
+\begin{lemma}\label{lem:disjoint}
+At a node of level $j$ of a correct strategy, let $\mathcal D$ be a family of pairwise disjoint alive subsets of $[n]$, where the empty set may occur once. Then no two members of $\mathcal D$ are alive at a common leaf below the node, and the state of the R\'enyi--Ulam game with one object for each $E\in\mathcal D$, with $\mis(E)$ mismatches, is won with $j$ questions. In particular
+\begin{equation}\label{eq:vol}
+\sum_{E\in\mathcal D}V_{e-\mis(E)}(j)\le2^j .
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+If two disjoint sets are alive at a leaf, the label must lie in both, or be ``empty'' while one of them is nonempty; both are impossible. In the subtree below the node, let a query $F$ act on the member $E$ as a question that contains the object $E$ if and only if $F\cap E\ne\emptyset$. Then $\mis(E)$ changes exactly as the number of mismatches of the object. At each leaf at most one object is alive, so the state is won, and \eqref{eq:vol} is the volume bound.
+\end{proof}
+
+\begin{corollary}\label{cor:lower}
+$A_e(n)\ge q_e(n+1)\ge L_e(n+1)$ for all $e\ge0$ and $n\ge1$.
+\end{corollary}
+
+\begin{proof}
+Take $\mathcal D=\{\emptyset,\{1\},\dots,\{n\}\}$ at the root.
+\end{proof}
+
+For $e=1$, Lemma~\ref{lem:disjoint} is in essence contained in \cite{dG1,dG2}.
+
+\begin{lemma}\label{lem:restrict}
+Let $S\subseteq[n]$. If a subtree is correct for all alive subsets of $[n]$, then replacing each query $F$ by $F\cap S$ gives a subtree that is correct for all alive subsets of $S$. In particular $A_e(n')\le A_e(n)$ and $C_e(n')\le C_e(n)$ for $n'\le n$.
+\end{lemma}
+
+\begin{proof}
+For $E\subseteq S$ the sets $F$ and $F\cap S$ give the same true answer, so $\mis(E)$ is unchanged. A label outside $S$ can occur only at leaves where no subset of $S$ is alive, and there any label may be used. Intersecting with $S$ preserves inclusions.
+\end{proof}
+
+\subsection{Chain strategies}\label{sec:chain}
+
+\begin{lemma}\label{lem:chain}
+At every node of a chain strategy, every nonempty $E\subseteq[n]$ contains an element $y$ with $\mis(\{y\})\le\mis(E)$. Consequently a leaf can be labelled correctly if and only if at most one of the $n+1$ sets $\emptyset,\{1\},\dots,\{n\}$ is alive there.
+\end{lemma}
+
+\begin{proof}
+Let $B_1\subseteq B_2\subseteq\dots\subseteq B_k$ be the YES-answered queries, and let $i$ be the largest index with $E\cap B_i=\emptyset$, or $i=0$ if there is none. If $i=k$, take any $y\in E$; otherwise take $y\in E\cap B_{i+1}$. Both $E$ and $\{y\}$ are disjoint from $B_1,\dots,B_i$ and meet $B_{i+1},\dots,B_k$. Every NO-answered query that contains $y$ meets $E$. This proves the inequality.
+
+Two of the $n+1$ sets alive at a leaf exclude a correct label, because they are disjoint. Suppose that at most one is alive. If only $\{y\}$ is alive, then every alive set is nonempty and contains an alive singleton, so it contains $y$, and $y$ is a correct label. If only $\emptyset$ is alive, or none of the $n+1$ sets is, then no nonempty set is alive, and ``empty'' is a correct label.
+\end{proof}
+
+We describe the resulting game on integers. At a node with YES-answered queries $B_1\subseteq\dots\subseteq B_k$ put $B_0=\emptyset$ and $B_{k+1}=[n]$. An element $y\in B_{\ell+1}\setminus B_\ell$ is missed by exactly the YES-answered queries $B_1,\dots,B_\ell$. We say that $y$ is in \emph{layer} $\ell$, and that it has \emph{class} $(i,\ell)$ if $i$ of the NO-answered queries contain it; then $\mis(\{y\})=i+\ell$ (Figure~\ref{fig:layers}). The empty set belongs to no query and has $\mis(\emptyset)=k$.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm,font=\small]
+\draw[fill=black!22] (0,0) rectangle (2.5,1);
+\draw[fill=black!14] (2.5,0) rectangle (5.5,1);
+\draw[fill=black!7] (5.5,0) rectangle (9,1);
+\draw (9,0) rectangle (12.5,1);
+\node at (1.25,0.5) {layer $0$};
+\node at (4,0.5) {layer $1$};
+\node at (7.25,0.5) {layer $2$};
+\node at (10.75,0.5) {layer $3$};
+\draw[<->] (0,1.25) -- node[above,inner sep=2pt]{$B_1$} (2.5,1.25);
+\draw[<->] (0,1.85) -- node[above,inner sep=2pt]{$B_2$} (5.5,1.85);
+\draw[<->] (0,2.45) -- node[above,inner sep=2pt]{$B_3$} (9,2.45);
+\draw[very thick] (0,-0.3) -- node[below]{the next query $F$, of type $s=2$} (7.6,-0.3);
+\draw[very thick] (0,-0.2) -- (0,-0.4) (7.6,-0.2) -- (7.6,-0.4);
+\end{tikzpicture}
+\caption{The set $[n]$ after three YES answers in a chain strategy. An element of layer $\ell$ contradicts $\ell$ of the YES answers. A query of type $s$ contains all layers below $s$ and part of layer $s$.}
+\label{fig:layers}
+\end{figure}
+
+Let $F$ be the next query. Since the node has a YES child, $F$ is comparable with each $B_i$, so $B_s\subseteq F\subseteq B_{s+1}$ for some $0\le s\le k$. So $F$ contains all elements of the layers below $s$, no element of the layers above $s$, and a set of elements of layer $s$ that may be chosen freely. Conversely, each such set is allowed. We call $F$ a query of \emph{type} $s$. If the answer is YES, the elements of $F$ keep their class, the others move from $(i,\ell)$ to $(i,\ell+1)$, and $k$ increases by one. If it is NO, the elements of $F$ move from $(i,\ell)$ to $(i+1,\ell)$ and the others keep their class. Classes with $i+\ell>e$ are dead and can be ignored: dead elements stay dead, and they may be placed in $F$ or not as the inclusions require. Hence only the numbers of alive elements in each class and the number $k$ matter. We call this the \emph{chain game}. A state is won at level $0$ if and only if at most one of the alive elements and the empty set (if alive) is present, and $C_e(n)$ is the least $q$ for which the start state, $n$ elements of class $(0,0)$ and $k=0$, is won at level $q$.
+
+If every query is an initial segment $\{1,\dots,c\}$, the strategy is a chain strategy, and the true answer for $E$ is the answer to ``is $x\le c$?'' for $x=\min E$, where $\min\emptyset=n+1$. So a comparison strategy for $n+1$ objects is a chain strategy for our problem. Theorem~2 of \cite{RMK78} says that $n$ objects can be searched by comparison questions with at most $e$ lies in $\min\{q:2^{q-e}\ge nV_e(q-e)\}=L_e(n)+e$ questions. This gives \eqref{eq:rivest}.
+
+\section{Two lies: within one of the volume bound}\label{sec:two}
+
+\subsection{The balanced sweep}
+
+\begin{lemma}\label{lem:sweep}
+Let $j\ge1$ and $\mu_{j-1}=\max_{0\le r\le e}\binom{j-1}r$. At every state of the chain game at level $j$, let $W$ be the total weight of the alive elements and the empty set. There is a query for which both children have weight at most $(W+\mu_{j-1})/2$.
+\end{lemma}
+
+\begin{proof}
+List the alive elements by increasing layer, in any order inside a layer. Every initial part of this list is the alive part of an allowed query. Let $D$ be the weight of the YES child minus the weight of the NO child. By \eqref{eq:cons}, an object with $r=e-\mis\ge0$ contributes $+\binom{j-1}r$ to $D$ if it is in the query and $-\binom{j-1}r$ if it is not. For the empty query, $D\le0$. Adding an element raises $D$ by at most $2\mu_{j-1}$. If $D\ge0$ for some initial part, then at the first such part, or just before it, $|D|\le\mu_{j-1}$. Otherwise the query with all elements has $D<0$, and only the empty set can contribute a negative term, so $|D|\le\mu_{j-1}$. The two children have total weight $W$ by conservation, so each has weight at most $(W+|D|)/2$.
+\end{proof}
+
+We call the strategy that always takes an initial part with the smallest $|D|$ the \emph{balanced sweep}. For $e=2$ we have $\mu_k=\binom k2$ for $k\ge3$. Starting from weight $W_Q$ at level $Q\ge8$ and applying Lemma~\ref{lem:sweep} down to level $8$, we get for the weight $W_8$ of every state reached there
+\begin{equation}\label{eq:W8}
+W_8\le2^{8-Q}W_Q+\sum_{k=8}^{Q-1}\binom k2\,2^{7-k}<2^{8-Q}W_Q+37\qquad(Q\ge9).
+\end{equation}
+For the last step, $\binom k2 2^{-k-1}$ is the probability that the third head in a sequence of fair coin tosses comes at toss $k+1$, so
+\begin{equation}\label{eq:coin}
+\sum_{k\ge l}\binom k2\,2^{-k-1}=\frac{V(l)}{2^l}\qquad(l\ge0),
+\end{equation}
+because the third head comes after toss $l$ exactly when the first $l$ tosses show at most two heads. With $l=8$ and $V(8)=37$ the infinite sum in \eqref{eq:W8} is $37$.
+
+\begin{proposition}[computed]\label{prop:base}
+Every state of the two-lie chain game at level $8$ with weight at most $179$ is won.
+\end{proposition}
+
+The states are given by the numbers of alive elements in the classes $(0,0)$, $(1,0)$, $(0,1)$, $(2,0)$, $(1,1)$, $(0,2)$, with weights $37,9,9,1,1,1$, and by $k\in\{0,1,2,\ge3\}$. The empty set contributes $37$, $9$, $1$, $0$ in these four cases. The classes $(0,1)$ and $(1,1)$ occur only for $k\ge1$, and $(0,2)$ only for $k\ge2$. By Lemma~\ref{lem:restrict}, deleting an element from a won state leaves a won state, so it is enough to consider the states that are filled up to weight exactly $179$ by elements of class $(2,0)$. There are $2\,097\,432$ of them, and all are won. The number $179$ cannot be raised arbitrarily: among the $3\,411\,624$ states filled up to weight $200$ in the same way, $19\,710$ are lost.
+
+\begin{proposition}[computed]\label{prop:small}
+\textup{(a)} For $q=5,6,\dots,12$ the largest $n+1$ with $C_2(n)\le q$ is $2,2,2,4,7,13,25,45$.
+
+\textup{(b)} For $12\le q\le17$, the balanced sweep that starts at level $q+1$ with $\lfloor2^q/V(q)\rfloor-1$ elements reaches only states of weight at most $170$ at level $8$. Here the elements of a layer are listed by decreasing weight, and the shorter initial part is taken in a tie.
+\end{proposition}
+
+\begin{proof}[Proof of Theorem~\ref{thm:A}]
+The lower bounds are Corollary~\ref{cor:lower}. Let $m=n+1\ge2$ and $q=L_2(m)$. Then $q\ge5$ and $m\le\lfloor2^q/V(q)\rfloor$. We show that $C_2(m-1)\le q+1$; this proves the theorem, since $q\le q_2(m)\le A_2(m-1)\le C_2(m-1)$.
+
+For $q=5,\dots,11$ the number $\lfloor2^q/V(q)\rfloor$ is $2,2,4,6,11,18,30$. By Proposition~\ref{prop:small}(a) the largest $n+1$ with $C_2(n)\le q+1$ is $2,2,4,7,13,25,45$, which is at least as large in each case.
+
+For $12\le q\le17$, Propositions~\ref{prop:small}(b) and~\ref{prop:base} give $C_2(m-1)\le q+1$ for $m=\lfloor2^q/V(q)\rfloor$, and Lemma~\ref{lem:restrict} gives it for smaller $m$.
+
+Let $q\ge18$. We start at level $Q=q+1$ with weight $mV(q+1)\le2^qV(q+1)/V(q)$. Now $V(q+1)/V(q)=1+(q+1)/V(q)$ decreases in $q$ and equals $\frac{191}{172}$ for $q=18$. By \eqref{eq:W8},
+\[
+W_8<2^7\cdot\tfrac{191}{172}+37<179.15 .
+\]
+Since $W_8$ is an integer, $W_8\le179$, and Proposition~\ref{prop:base} applies.
+\end{proof}
+
+\subsection{Equality on a set of positive density}
+
+\begin{proof}[Proof of Theorem~\ref{thm:B}]
+We start at level $q$ with weight $(n+1)V(q)\le\frac{71}{128}2^q$. By \eqref{eq:W8} with $Q=q$, every state reached at level $8$ has weight less than $256\cdot\frac{71}{128}+37=179$. By Proposition~\ref{prop:base} it is won, so $C_2(n)\le q$.
+
+Assume \eqref{eq:interval}. Then $(n+1)V(q-1)>2^{q-1}$ and $(n+1)V(q)\le2^q$. Since $V(p+1)\le2V(p)$ for $p\ge0$, the condition $mV(p)\le2^p$ is inherited from $p$ to $p+1$, so $L_2(n+1)=q$. With \eqref{eq:basic} we get $q\le q_2(n+1)\le A_2(n)\le C_2(n)\le q$.
+
+For the densities put $b_q=2^q/V(q)$. Then $b_q/b_{q-1}\to2$. For large $q$ the interval \eqref{eq:interval} contains $\frac{71}{128}b_q-b_{q-1}+O(1)=\bigl(\frac7{128}+o(1)\bigr)b_q$ integers. Let $N(t)$ be the number of integers $n+1\le t$ that lie in one of the intervals. Summing the geometric progression, we get $N(b_{q-1})=\bigl(\frac7{128}+o(1)\bigr)b_q=\bigl(\frac7{64}+o(1)\bigr)b_{q-1}$ and $N\bigl(\frac{71}{128}b_q\bigr)=\bigl(\frac{14}{128}+o(1)\bigr)b_q$. From $b_{q-1}$ to $\frac{71}{128}b_q$ the number $N(t)\le t$ grows with slope one, and from there to $b_q$ it is constant. So $N(t)/t$ first increases and then decreases, up to $o(1)$, and the lower and the upper density are its limits at these points, $\frac7{64}$ and $\frac{14}{71}$.
+\end{proof}
+
+The interval \eqref{eq:interval} is empty for $9\le q\le19$. For $q=20$ it contains the $12$ integers $2745,\dots,2756$, and for $q=25$ it contains $1354$ integers.
+
+\section{Two queries ahead}\label{sec:lemma}
+
+The next lemma extends the pairing argument of \cite{dG2} to every number of lies and to strategies with spare volume.
+
+\begin{lemma}\label{lem:R}
+Let $e\ge1$ and $q\ge2$. Let a correct strategy be a complete tree of depth $q$ for $n$ elements, and put $m=n+1$, $s=2^q-mV_e(q)$ and $j=q-2$. Let $F_1$ be the first query and $F_2$ the query asked after the answer YES to $F_1$, and put
+\[
+x=|F_1|,\qquad s_1=|F_1\cap F_2|,\qquad t=|F_2\setminus F_1|,\qquad k=\min(x-s_1,t),
+\]
+\[
+W_Y=xV_e(q-1)+(m-x)V_{e-1}(q-1),\qquad s_Y=2^{q-1}-W_Y .
+\]
+Then
+\begin{enumerate}
+\item[\textup{(a)}] $|2x-m|\binom{q-1}e\le s$;
+\item[\textup{(b)}] $0\le s_Y\le s$;
+\item[\textup{(c)}] $kG_e(j)\le s_Y$;
+\item[\textup{(d)}] the number $D=(2s_1-x)\binom je+(2t-(m-x))\binom j{e-1}$ satisfies $-s_Y\le D\le s_Y-2kG_e(j)$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Consider the family of the $m$ sets $\emptyset,\{1\},\dots,\{n\}$. At the YES child of the root it contains $x$ sets with no mismatch and $m-x$ sets with one mismatch, the empty set among them, so its weight is $W_Y$. At the NO child the numbers are exchanged; let $W_N$ be its weight there. By Lemma~\ref{lem:disjoint} both weights are at most $2^{q-1}$, and by conservation $W_Y+W_N=mV_e(q)=2^q-s$. Hence $|W_Y-W_N|\le s$ and $2^{q-1}-s\le W_Y\le2^{q-1}$. Since $W_Y-W_N=(2x-m)\binom{q-1}e$ by \eqref{eq:cons}, this gives (a) and (b).
+
+Let $W_{YY}$ and $W_{YN}$ be the weights of the same family at the two children of the node of $F_2$. Then $W_{YY}+W_{YN}=W_Y$, and $W_{YN}\le2^j$ by Lemma~\ref{lem:disjoint}. Choose $k$ different elements $u\in F_1\setminus F_2$ and $k$ different elements $v\in F_2\setminus F_1$, and join them to $k$ pairs $\{u,v\}$ (Figure~\ref{fig:pairs}). After the answers YES, YES each pair meets both queries, so it has no mismatch, whereas $\{u\}$ and $\{v\}$ have one mismatch each. Replacing the $2k$ singletons by the $k$ pairs gives a family of pairwise disjoint sets of weight
+\[
+W_{YY}+k\bigl(V_e(j)-2V_{e-1}(j)\bigr)=W_{YY}+kG_e(j)\le2^j ,
+\]
+again by Lemma~\ref{lem:disjoint}. Since $W_{YY}=W_Y-W_{YN}\ge W_Y-2^j=2^j-s_Y$, we obtain (c). Finally $W_{YY}-W_{YN}=2W_{YY}-W_Y$ lies between $2(2^j-s_Y)-W_Y=-s_Y$ and $2(2^j-kG_e(j))-W_Y=s_Y-2kG_e(j)$. By \eqref{eq:cons} a set without mismatch contributes $\pm\binom je$ to this difference and a set with one mismatch contributes $\pm\binom j{e-1}$, with the sign $+$ if it meets $F_2$. As $\emptyset$ does not meet $F_2$, the difference is $D$, and (d) follows.
+\end{proof}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[x=0.9cm,y=0.8cm,font=\small]
+\draw[rounded corners=8pt,fill=black!8] (0.4,-0.6) rectangle (8.6,0.6);
+\draw[rounded corners=8pt,very thick] (4.45,-2.15) rectangle (8.75,0.75);
+\foreach \x in {1,...,8} \fill (\x,0) circle (2.2pt);
+\foreach \x in {5,...,8} \fill (\x,-1.5) circle (2.2pt);
+\foreach \x in {9.6,10.6,11.6} \fill (\x,-1.5) circle (2.2pt);
+\node[draw,inner sep=2.5pt] at (12.6,-1.5) {$\emptyset$};
+\foreach \x in {1,2,3,4} \draw (\x,0) .. controls (\x,-1) and (\x+4,-0.9) .. (\x+4,-1.5);
+\node[left] at (0.3,0) {$F_1$};
+\node[right] at (8.85,0) {$F_2$};
+\end{tikzpicture}
+\caption{The second step for $n=15$ with $x=8$, $s_1=4$, $t=4$. After two YES answers each of the four joined pairs $\{u,v\}$, $u\in F_1\setminus F_2$, $v\in F_2\setminus F_1$, has no mismatch. Together with the four elements of $F_1\cap F_2$ there are eight pairwise disjoint sets without mismatch.}
+\label{fig:pairs}
+\end{figure}
+
+\begin{proof}[Proof of Theorem~\ref{thm:E}]
+Suppose that some correct strategy for $n=m-1$ uses at most $q$ queries, extend it to a complete tree of depth $q$, and use the notation of Lemma~\ref{lem:R}. Put $h=m/2$. By (a) and (i), $|2x-m|<1$, so $x=h$. By (b), (c) and (i), $kG_e(q-2)\le s<G_e(q-2)$, so $k=0$. Hence $s_1=h$ or $t=0$. If $s_1=h$, then $W_{YY}\ge hV_e(q-2)>2^{q-2}$ by (ii), which contradicts Lemma~\ref{lem:disjoint}. So $t=0$, and
+\[
+D=(2s_1-h)\tbinom{q-2}e-h\tbinom{q-2}{e-1},\qquad|D|\le s_Y\le s ,
+\]
+which contradicts (iii). So $A_e(m-1)>q$.
+
+For the second part, $mV_e(q)=2^q$, so $s=0$ and $L_e(m)\le q$. From $G_e(q-2)>0$ we get $\binom{q-2}e>0$, so $q-2\ge e$, and (i) holds. From $\binom{q-1}e>0$ we get $V_e(q)=V_e(q-1)+V_{e-1}(q-1)<2V_e(q-1)$, hence $mV_e(q-1)>2^{q-1}$ and $L_e(m)=q$, since $V_e(p+1)\le2V_e(p)$ for all $p$. Condition (ii) holds because $\frac m2V_e(q-2)>\frac m4V_e(q)=2^{q-2}$. As $\binom{q-2}{e-1}/\binom{q-2}e=e/(q-1-e)$, the left side of (iii) vanishes if and only if $(2s_1-\frac m2)(q-1-e)=\frac m2e$, that is, $(4s_1-m)(q-1-e)=me$. This has no solution by assumption, so (iii) holds.
+\end{proof}
+
+\begin{example}[one lie]\label{ex:hamming}
+Let $e=1$, $q=2^k-1$ with $k\ge3$, and $m=2^{q-k}$. Then $V_1(q)=2^k$, $G_1(q-2)=q-3>0$ and $2(q-1)>q+1$, and $(4s_1-m)(q-2)=m$ is impossible because $q-2=2^k-3$ is odd and greater than $1$. So $A_1(2^{2^k-k-1}-1)>2^k-1$. This family is due to de Gaspari \cite{dG2}. Its first member is $A_1(15)>7$.
+\end{example}
+
+\begin{proposition}\label{prop:RN}
+\textup{(a)} $V_2(q)$ is a power of two only for $q\in\{0,1,2,5,90\}$.
+
+\textup{(b)} For $2\le e\le40$ and $q\le3000$, the number $V_e(q)$ is a power of two $2^b$ with $2^{q-b}\ge4$ only for $(e,q)=(2,90)$ and $(3,23)$.
+\end{proposition}
+
+\begin{proof}
+(a) We have $8V_2(q)=(2q+1)^2+7$. So $V_2(q)=2^b$ means $x^2+7=2^{b+3}$ with $x=2q+1$. By Nagell's theorem \cite{Na61} on the equation $x^2+7=2^c$ of Ramanujan (see also \cite[Section~2]{BMS06}), its solutions with $x\ge1$ are $x=1,3,5,11,181$ \cite{We}, which give $q=0,1,2,5,90$. (b) is a computation with integers.
+\end{proof}
+
+For $e=2$ the second part of Theorem~\ref{thm:E} therefore applies to one value only, $q=90$ and $m=2^{78}$, where $V_2(90)=4096$. Here $G(88)=3739>0$ and $2V_2(88)=7834>4096$, and $(4s_1-m)\cdot87=2m$ is impossible, because $87$ does not divide a power of two. So $A_2(2^{78}-1)\ge91$, and $A_2(2^{78}-1)=91$ by Theorem~\ref{thm:A}. That $q_2(2^{78})=90$ is a case of the theorem of Czyzowicz, Mundici and Pelc \cite{CMP89} for powers of two.
+
+\begin{proof}[Proof of Theorem~\ref{thm:F}]
+We have $V_3(23)=1+23+253+1771=2^{11}$, so $e=3$, $q=23$, $m=2^{12}=4096$ is a case of the second part of Theorem~\ref{thm:E}. Here $V_3(21)=1562$ and $V_2(21)=232$, so $G_3(21)=1098>0$ and $2V_3(21)=3124>2048$. The equation $(4s_1-4096)\cdot19=3\cdot4096$ has no solution, because $19$ does not divide $3\cdot2^{12}$. So $L_3(4096)=23$ and $A_3(4095)\ge24$.
+
+The binary Golay code is a perfect code of length $23$ with $4096$ codewords and minimum distance $7$ \cite{WeG}. Identify the objects of the R\'enyi--Ulam game with the codewords and ask, for $i=1,\dots,23$, whether the $i$th coordinate is $1$. With at most three lies the word of answers has distance at most three from exactly one codeword. So $q_3(4096)=23$. This value also follows from \cite[Theorem~3]{CR20}, which gives strategies that meet the volume bound for $2^a$ objects and three lies for all $a\notin\{2,3,5\}$, building on the perfect strategies of Negro and Sereno \cite{NS92}.
+
+A chain strategy with $24$ queries for $n=4095$ and $e=3$ was found by computer. It is a table that assigns a query to each state of the chain game that can be reached, $190\,554$ states in all. The verification follows both answers from every one of these states and checks that each query is allowed and that at most one object is alive at the end (Section~\ref{sec:comp}). So $C_3(4095)\le24$.
+\end{proof}
+
+Theorem~\ref{thm:E} gives further three-lie cases away from powers of two.
+
+\begin{proposition}[computed]\label{prop:three}
+$q_3(776)=20$ and $A_3(775)\ge21$; $q_3(7216)=24$ and $A_3(7215)\ge25$.
+\end{proposition}
+
+\begin{proof}
+For $(q,m)=(20,776)$ we have $s=2^{20}-776\cdot1351=200$, $G_3(18)=644$ and $\binom{19}3=969$; condition (ii) reads $388\cdot988>2^{18}$; and the minimum of the left side of (iii) over all $s_1$ is $612$. For $(q,m)=(24,7216)$ we have $s=2^{24}-7216\cdot2325=16$, $G_3(22)=1286$, $\binom{23}3=1771$ and $3608\cdot1794>2^{22}$, and the minimum is $1232$. So Theorem~\ref{thm:E} gives the lower bounds for $A_3$. The volume bound gives $q_3(776)\ge20$ and $q_3(7216)\ge24$, and strategies with $20$ and $24$ questions were found and verified by computer.
+\end{proof}
+
+\section{Two lies: one more than the R\'enyi--Ulam number}\label{sec:more}
+
+\subsection{Proof of Theorem~\ref{thm:C}(a)}
+
+The proof uses the following statement on the two-lie R\'enyi--Ulam game, which we prove in Section~\ref{sec:ulam}.
+
+\begin{theorem}\label{thm:U}
+\textup{(a)} Let $q\ge50$, let $m=2h$ satisfy $2^{q-1}\le mV(q)\le2^q$, and let $s=2^q-mV(q)\ge2\Delta(h,q)$. Then $q_2(m)\le q$.
+
+\textup{(b)} Let $q\ge6$, $mV(q)\le2^q$ and $s=2^q-mV(q)<\binom{q-1}2$. If $m$ is odd, or if $m=2h$ and $s<2\Delta(h,q)$, then $q_2(m)>q$.
+\end{theorem}
+
+Guzicki \cite{Gu90} determined the two-lie number for every $m$. For $q\ge16$ and even $m$, the number can also be decided with Theorem~1.2 and Lemma~4.1 of the preprint \cite{Ja26}. Part (a) needs a lower bound on $q$: it fails for $(q,m)=(7,4)$, $(8,6)$, $(9,10)$, $(10,18)$ and $(11,30)$.
+
+\begin{lemma}\label{lem:overload}
+Let $q\ge8$, let $m\ge2$ be even, and let $s=2^q-mV(q)$ satisfy $0\le s<G(q-2)$. Then $\frac m2V(q-2)>2^{q-2}$ and $L_2(m)=q$.
+\end{lemma}
+
+\begin{proof}
+We have $V(q-2)=V(q)-(2q-1)$ and $2G(q-2)=q^2-7q+8$. As $2^q=mV(q)+s$ and $m\ge2$,
+\[
+2mV(q-2)-2^q=m\bigl(V(q)-4q+2\bigr)-s>m\,\frac{q^2-7q+6}2-\frac{q^2-7q+8}2\ge\frac{q^2-7q+4}2>0 .
+\]
+This is the first claim. It gives $mV(q-1)\ge mV(q-2)>2^{q-1}$, so $L_2(m)=q$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:C}\textup{(a)}]
+We apply Theorem~\ref{thm:E} with $e=2$. Condition (i) holds because $s<G(q-2)<\binom{q-1}2$, condition (ii) is Lemma~\ref{lem:overload}, and condition (iii) is \eqref{eq:R}. So $A_2(m-1)\ge q+1$. By Lemma~\ref{lem:overload} and Theorem~\ref{thm:A}, $A_2(m-1)\le L_2(m)+1=q+1$.
+
+It remains to see that $q_2(m)\le q$. For $q\ge50$ this is Theorem~\ref{thm:U}(a): by Lemma~\ref{lem:overload}, $mV(q)>mV(q-2)>2^{q-1}$. For $q\in\{18,24,28,42,48\}$ strategies for the R\'enyi--Ulam game were found and verified by computer. The number $490$ results from testing the hypotheses for every $q\le2000$ in exact integers.
+\end{proof}
+
+The hypotheses hold for the following $q\le72$: $18,24,28,42,48,50,51,52,56,61,65,72$. Table~\ref{tab:family} lists the data for the first eight. The case $q=90$, with $s=0$, is the number $m=2^{78}$ of Section~\ref{sec:lemma}. For $q=68$ all hypotheses hold except $s\ge2\Delta(m/2,q)$, since $s=14$ and $2\Delta=66$; there $q_2(m)=69$ by Theorem~\ref{thm:U}(b), Theorem~\ref{thm:A} and \eqref{eq:basic}, so $A_2(m-1)=q_2(m)$. The first three rows of the table give the following values.
+
+\begin{corollary}\label{cor:values}
+$A_2(1523)=19$, $A_2(55737)=25$ and $A_2(659545)=29$, while $q_2(1524)=18$, $q_2(55738)=24$ and $q_2(659546)=28$.
+\end{corollary}
+
+\begin{table}[t]
+\centering\small
+\begin{tabular}{rrrrrr}
+\hline
+$q$&$m=\lfloor2^q/V(q)\rfloor$&$s$&$G(q-2)$&$\min_{s_1}$&$2\Delta(m/2,q)$\\
+\hline
+$18$&$1524$&$16$&$103$&$48$&$0$\\
+$24$&$55738$&$78$&$208$&$187$&$22$\\
+$28$&$659546$&$234$&$298$&$273$&$26$\\
+$42$&$4865095698$&$112$&$739$&$420$&$40$\\
+$48$&$239146114452$&$652$&$988$&$966$&$0$\\
+$50$&$882366698152$&$672$&$1079$&$960$&$0$\\
+$51$&$1696910183636$&$276$&$1126$&$490$&$0$\\
+$52$&$3265844544866$&$282$&$1174$&$325$&$50$\\
+\hline
+\end{tabular}
+\caption{The first eight members of the family in Theorem~\ref{thm:C}(a). The column $\min_{s_1}$ gives the minimum of the left side of \eqref{eq:R}. In every row $s$ is smaller than the next two entries and not smaller than the last one, and $A_2(m-1)=q+1$.}
+\label{tab:family}
+\end{table}
+
+\subsection{Small numbers of elements}
+
+\begin{proof}[Proof of Theorem~\ref{thm:C}\textup{(b)}]
+We use three facts about the two-lie R\'enyi--Ulam game, which are small computations: nine objects without mismatch are lost with nine questions; five objects without mismatch are lost with eight questions; four objects without mismatch and twelve objects with one mismatch are lost with eight questions. (The last state has weight $4\cdot37+12\cdot9=2^8$, so the volume bound does not exclude it.)
+
+Suppose that ten queries suffice for $n=15$. Let the first query have $x$ elements. After YES there are $x$ singletons without mismatch, and after NO there are $16-x$ objects without mismatch, the empty set included. By Lemma~\ref{lem:disjoint} and the first fact, $x\le8$ and $16-x\le8$, so $x=8$. After YES let the second query $F_2$ contain $s_1$ of the eight elements of $F_1$ and $t$ of the seven others. After the answer NO to $F_2$ there are $8-s_1$ singletons without mismatch, so $8-s_1\le4$ by the second fact. After YES the $s_1$ elements of $F_1\cap F_2$ and $\min(8-s_1,t)$ pairs as in the proof of Lemma~\ref{lem:R} are disjoint sets without mismatch, so $s_1+\min(8-s_1,t)\le4$. Hence $s_1=4$ and $t=0$. But then, after the answers YES, NO, four singletons have no mismatch, and twelve objects have one mismatch: the four elements of $F_1\cap F_2$, the seven elements outside $F_1$, and the empty set. By the third fact this state is lost, a contradiction. So $A_2(15)\ge11$. By Proposition~\ref{prop:small}(a), $A_2(15)\le C_2(15)\le11$. Finally $q_2(16)\ge L_2(16)=10$, and sixteen objects are won with ten questions by computation.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:D}]
+As $8V(8)=296>2^8$, we have $A_2(7)\ge L_2(8)\ge9$. A strategy with nine queries was found by computer; Figure~\ref{fig:tree} shows a part of it. It is checked against all $128$ sets $E$ and all placements of at most two lies. By Proposition~\ref{prop:small}(a), $C_2(7)=10$.
+\end{proof}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[x=1.9cm,y=1.15cm,font=\footnotesize,
+ q/.style={draw,rounded corners=2pt,inner sep=2.5pt,fill=white}]
+\node[q] (r) at (3.5,0) {$\{1,2,3,4\}$};
+\node[q] (y) at (1.5,-1) {$\{1,2\}$};
+\node[q] (n) at (5.5,-1) {$\{5,6\}$};
+\node[q] (yy) at (0.5,-2) {$\{1\}$};
+\node[q] (yn) at (2.5,-2) {$\{3,4\}$};
+\node[q] (ny) at (4.5,-2) {$\{5\}$};
+\node[q] (nn) at (6.5,-2) {$\{1,\dots,6\}$};
+\node[q] (yyy) at (0,-3) {$\emptyset$};
+\node[q] (yyn) at (1,-3) {$\{2\}$};
+\node[q] (yny) at (2,-3) {$\{3\}$};
+\node[q] (ynn) at (3,-3) {$\{1,2,3,4\}$};
+\node[q] (nyy) at (4,-3) {$\emptyset$};
+\node[q] (nyn) at (5,-3) {$\{6\}$};
+\node[q] (nny) at (6,-3) {$\{1,2,3,4\}$};
+\node[q] (nnn) at (7,-3) {$\{1,\dots,6\}$};
+\draw (r)--(y) (y)--(yy) (yy)--(yyy) (yn)--(yny) (n)--(ny) (ny)--(nyy) (nn)--(nny);
+\draw[dashed] (r)--(n) (y)--(yn) (yy)--(yyn) (yn)--(ynn) (n)--(nn) (ny)--(nyn) (nn)--(nnn);
+\end{tikzpicture}
+
+\vspace{9mm}
+
+\begin{tikzpicture}[x=1.12cm,y=1.2cm,font=\footnotesize,
+ q/.style={draw,rounded corners=2pt,inner sep=2.5pt,fill=white},l/.style={circle,draw,inner sep=1.5pt,fill=black!12}]
+\node[q,very thick] (r) at (5.5,0) {$\{3,4\}$};
+\node[q] (y) at (2.5,-1) {$\{3\}$};
+\node[q] (n) at (8.5,-1) {$\{2\}$};
+\node[q] (yy) at (1.25,-2) {$\{4\}$};
+\node[q] (yn) at (3.75,-2) {$\{4\}$};
+\node[q] (ny) at (6.75,-2) {$\{2\}$};
+\node[q] (nn) at (10.25,-2) {$\{2\}$};
+\node[q] (yyy) at (0.5,-3) {$\{4\}$};
+\node[l] (yyn) at (2,-3) {$3$};
+\node[l] (yny) at (3,-3) {$4$};
+\node[q] (ynn) at (4.5,-3) {$\{2\}$};
+\node[l] (nyy) at (6,-3) {$2$};
+\node[q] (nyn) at (7.5,-3) {$\{2\}$};
+\node[q] (nny) at (9.5,-3) {$\{2\}$};
+\node[l] (nnn) at (11,-3) {$1$};
+\node[l] (a) at (0,-4) {$4$};
+\node[l] (b) at (1,-4) {$3$};
+\node[l] (c) at (4,-4) {$2$};
+\node[l] (d) at (5,-4) {$1$};
+\node[l] (f) at (7,-4) {$2$};
+\node[l] (g) at (8,-4) {$1$};
+\node[l] (i) at (9,-4) {$2$};
+\node[l] (k) at (10,-4) {$1$};
+\draw (r)--(y) (y)--(yy) (yy)--(yyy) (yyy)--(a) (yn)--(yny) (ynn)--(c) (n)--(ny) (ny)--(nyy) (nyn)--(f) (nn)--(nny) (nny)--(i);
+\draw[dashed] (r)--(n) (y)--(yn) (yy)--(yyn) (yyy)--(b) (yn)--(ynn) (ynn)--(d) (n)--(nn) (ny)--(nyn) (nyn)--(g) (nn)--(nnn) (nny)--(k);
+\end{tikzpicture}
+\caption{Parts of a strategy with nine queries for $n=7$ and two lies. Solid lines are YES answers and dashed lines are NO answers. Top: the first four queries. The empty query has the true answer NO, so the answer YES to it uses up a lie. Bottom: the complete part of the tree after the answers YES, YES, YES to $\{1,2,3,4\}$, $\{1,2\}$, $\{1\}$, and NO, NO to $\emptyset$, $\{1\}$, with four queries left; circles are the final labels. The query $\{3,4\}$ is not comparable with the YES-answered query $\{1\}$, so here the strategy leaves the chain strategies.}
+\label{fig:tree}
+\end{figure}
+
+Table~\ref{tab:two} compares the three quantities for small $q$.
+
+\begin{proposition}[computed]\label{prop:table}
+The entries of Table~\ref{tab:two} are exact. In particular $A_2(n)$ is known for every $n\le45$, and in this range $A_2(n)=q_2(n+1)+1$ holds exactly for $n=15,26,27$. The number $A_2(46)$ is $12$ or $13$. The losses for $n=26$ with eleven queries and for $n=47$ with twelve, which these statements use, rest on computer searches only.
+\end{proposition}
+
+The first row is known \cite{Gu90}; for $8\le q\le14$ it agrees with Table~1 of \cite{Ja26}.
+
+\begin{table}[t]
+\centering\small
+\begin{tabular}{lcccccccccc}
+\hline
+$q$&$5$&$6$&$7$&$8$&$9$&$10$&$11$&$12$&$13$&$14$\\
+\hline
+largest $m$ with $q_2(m)\le q$&$2$&$2$&$2$&$4$&$8$&$16$&$28$&$50$&$88$&$154$\\
+largest $n+1$ with $A_2(n)\le q$&$2$&$2$&$2$&$4$&$8$&$15$&$26$&$46$ or $47$&&\\
+largest $n+1$ with $C_2(n)\le q$&$2$&$2$&$2$&$4$&$7$&$13$&$25$&$45$&&\\
+\hline
+\end{tabular}
+\caption{Two lies: the R\'enyi--Ulam game, all strategies, and chain strategies.}
+\label{tab:two}
+\end{table}
+
+The entries of the second row of Table~\ref{tab:two} are at most those of the first by \eqref{eq:basic}. That they are attained is shown by explicit strategies: chain strategies for $q\le8$, and strategies for $(n,q)=(7,9)$, $(14,10)$, $(25,11)$ and $(45,12)$ that use queries of other kinds. The losses that remain are $n=15$ with ten queries, proved above, $n=26$ with eleven, and $n=47$ with twelve. They rest on the following relaxation. At a node, let $N(E)$ be the set of NO-answered queries that meet $E$ and $M(E)$ the set of YES-answered queries disjoint from $E$, so that $\mis(E)=|N(E)|+|M(E)|$. For nonempty $E$ and $E'$,
+\begin{equation}\label{eq:union}
+N(E\cup E')=N(E)\cup N(E'),\qquad M(E\cup E')=M(E)\cap M(E') .
+\end{equation}
+So the pairs $(N(\{y\}),M(\{y\}))$ of the elements determine $\mis(E)$ for every $E$. We delete the elements $y$ for which $\{y\}$ is dead. We call a node at level $j$ \emph{refuted} if some family of pairwise disjoint sets of the remaining elements, together with $\emptyset$ if it is alive, is lost in the two-lie R\'enyi--Ulam game with $j$ questions, or if $j\ge1$ and every query leads to a refuted child for at least one answer.
+
+\begin{lemma}\label{lem:refuted}
+A refuted node does not occur in a correct strategy.
+\end{lemma}
+
+\begin{proof}
+By Lemma~\ref{lem:restrict} the subtree below a node of a correct strategy remains correct when elements are deleted. If a family of disjoint sets is lost, Lemma~\ref{lem:disjoint} is violated. The rest follows by induction on $j$.
+\end{proof}
+
+By computation, the root is refuted for $n=15$ with ten queries, $n=26$ with eleven and $n=47$ with twelve.
+
+\section{One lie}\label{sec:one}
+
+In this section $e=1$. We give an independent proof of an exact answer to Problem~2 of \cite{GK26}. The first exact answer we know of is the table of de Gaspari \cite{dG1}; his lower bound also joins pairs of elements after a YES answer, and his strategy asks queries of the kind used here. The recursion below has $O(q)$ steps, because the size of the next query is forced at each step.
+
+\begin{theorem}\label{thm:one}
+For every $n\ge1$, $A_1(n)=C_1(n)$, and this number is the least $q\ge3$ such that the sequence
+\begin{equation}\label{eq:rec}
+x_{-1}=x_0=n+1,\qquad x_{k+1}=\max\Bigl(0,\;x_k-\Bigl\lfloor\frac{2^{q-k-1}-x_{k-1}}{q-k-1}\Bigr\rfloor\Bigr)
+\end{equation}
+satisfies
+\begin{equation}\label{eq:star}
+(q-k)x_k+x_{k-1}\le2^{q-k}\qquad\text{for }k=0,1,\dots,q-3 .
+\end{equation}
+\end{theorem}
+
+For example, let $n=15$ and $q=7$. Then $x_{-1}=x_0=16$, $x_1=16-\lfloor48/6\rfloor=8$ and $x_2=8-\lfloor16/5\rfloor=5$, and \eqref{eq:star} fails for $k=2$, since $5\cdot5+8=33>32$. For $n=14$ the sequence is $15,15,7,4,2,1$, and \eqref{eq:star} holds.
+
+\subsection{The predicate}
+
+For integers $p\ge a\ge0$ and $j\ge0$ we define $\Pj_j(p,a)$ recursively. It requires the \emph{weight inequality} $ja+p\le2^j$. For $j\le3$ it requires nothing else. For $j\ge4$ put $H=2^{j-1}$; then it also requires
+\begin{itemize}
+\item $\Pj_{j-1}(a+p-H,\,a)$, if $p\ge H$;
+\item $\Pj_{j-1}(a,x^*)$ with $d=\bigl\lfloor\frac{H-p}{j-1}\bigr\rfloor$ and $x^*=\max(0,a-d)$, if $p<H$.
+\end{itemize}
+For $p=H$ both formulas give $\Pj_{j-1}(a,a)$. The number $a$ will count disjoint sets without mismatch and $p-a$ sets with one mismatch; their weight is $(j+1)a+(p-a)=ja+p$.
+
+\begin{lemma}\label{lem:mono}
+If $\Pj_j(p,a)$ holds and $p'\le p$, $a'\le a$, $p'\ge a'\ge0$, then $\Pj_j(p',a')$ holds.
+\end{lemma}
+
+\begin{proof}
+We use induction on $j$. The weight inequality is clear. If $p,p'\ge H$, or if $p,p'<H$, the claim follows from the induction hypothesis, since $a+p-H$ and $x^*$ are non-decreasing in $p$ and $a$. If $p\ge H>p'$, then $\Pj_{j-1}(a+p-H,a)$ implies $\Pj_{j-1}(a',x^*)$ for the number $x^*$ belonging to $(p',a')$, because $x^*\le a'\le a\le a+p-H$.
+\end{proof}
+
+\begin{lemma}\label{lem:slack}
+Put $\sigma_j=\frac{(j-1)(j-2)}2-1$ for $j\ge3$. If $j\ge3$, $p\ge a\ge0$ and $ja+p\le2^j-\sigma_j$, then $\Pj_j(p,a)$ holds.
+\end{lemma}
+
+\begin{proof}
+We use induction on $j$. For $j=3$ we have $\sigma_3=0$, and the claim is the definition. Let $j\ge4$; then $\sigma_j-\sigma_{j-1}=j-2$. If $p\ge H$, the next pair $(a+p-H,a)$ satisfies $(j-1)a+a+p-H\le H-\sigma_j\le H-\sigma_{j-1}$. If $p<H$ and $x^*=a-d$, then $d\ge\frac{H-p-(j-2)}{j-1}$, and
+\[
+(j-1)x^*+a\le ja+p-H+(j-2)\le H-\sigma_j+(j-2)=H-\sigma_{j-1} .
+\]
+In both cases the induction hypothesis applies. If $x^*=0$, the next pair is $(a,0)$ with $a\le2^j/(j+1)\le H$. A pair $(p,0)$ with $0\le p\le2^i$ satisfies $\Pj_i$ for every $i$, because the next pair is $(p-2^{i-1},0)$ or $(0,0)$.
+\end{proof}
+
+\begin{lemma}\label{lem:form}
+For $q\ge3$ and $m\ge1$, $\Pj_q(m,m)$ holds if and only if the sequence \eqref{eq:rec} with $n+1=m$ satisfies \eqref{eq:star}.
+\end{lemma}
+
+\begin{proof}
+At level $j=q-k$ the pair is $(p,a)=(x_{k-1},x_k)$ as long as only the second rule is used, and \eqref{eq:star} is the weight inequality. We show that the first rule is not needed as long as the weight inequalities hold. At the start $m\le2^q/(q+1)\le2^{q-1}$. For $k\ge1$ the number $p=x_{k-1}$ was the smaller member of the pair at level $j+1$, so $(j+2)p\le2^{j+1}$ and $p\le2^{j-1}$, as $j\ge2$. For $p=2^{j-1}$ the two rules agree. If a weight inequality fails, both statements are false.
+\end{proof}
+
+\subsection{The lower bound}
+
+\begin{proposition}\label{prop:L}
+If a correct strategy for $n$ elements uses at most $q$ queries, then $\Pj_q(n+1,n+1)$ holds.
+\end{proposition}
+
+\begin{proof}
+We take the strategy as a complete tree of depth $q$ and prove the following claim.
+
+\emph{Claim. Let $v$ be a node of level $j$ such that all answers on the path to $v$ are YES. Let $\mathcal D$ be a family of $p$ pairwise disjoint subsets of $[n]$, the empty set allowed, of which $a$ have no mismatch at $v$ and $p-a$ have exactly one. Then $\Pj_j(p,a)$ holds.}
+
+At the root the family $\{\emptyset,\{1\},\dots,\{n\}\}$ has $p=a=n+1$, so the claim gives the proposition.
+
+We prove the claim by induction on $j$. The weight inequality is \eqref{eq:vol}, which settles $j\le3$. Let $j\ge4$, $H=2^{j-1}$, and let $F$ be the query at $v$. Let $\mathcal Z$ and $\mathcal O$ be the sets of members of $\mathcal D$ with no and with one mismatch, and let $u$ and $t$ be the numbers of members of $\mathcal Z$ and $\mathcal O$ that meet $F$.
+
+At the NO child $a-u$ members of $\mathcal Z$ have no mismatch, $u$ members of $\mathcal Z$ and $p-a-t$ members of $\mathcal O$ have one, and the others are dead. By \eqref{eq:vol},
+\begin{equation}\label{eq:no}
+(a-u)j+u+(p-a)-t\le H .
+\end{equation}
+At the YES child $u$ members of $\mathcal Z$ have no mismatch, the $a-u$ others and the $t$ members of $\mathcal O$ that meet $F$ have one, and the rest are dead. If $E_1\in\mathcal Z$ misses $F$ and $E_2\in\mathcal O$ meets $F$, then $E_1\cup E_2$ has no mismatch at the YES child: $E_1$ meets all queries on the path to $v$, since all of them were answered YES, and $E_2$ meets $F$.
+
+\emph{Case $t\le a-u$.} We join each of the $t$ members of $\mathcal O$ that meet $F$ to a different member of $\mathcal Z$ that misses $F$. The $u$ members of $\mathcal Z$ that meet $F$, the $t$ unions, and the $a-u-t$ remaining members of $\mathcal Z$ form a family of $a$ disjoint sets, of which $x=u+t$ have no mismatch and $a-x$ have one. By induction $\Pj_{j-1}(a,x)$ holds. Substituting $u=x-t$ in \eqref{eq:no} gives $(j-1)(a-x)+p+t(j-2)\le H$. So $p\le H$ and $a-x\le d$, hence $x\ge x^*$, and Lemma~\ref{lem:mono} gives $\Pj_{j-1}(a,x^*)$, which is what is required for $p\le H$.
+
+\emph{Case $t>a-u$.} We join $a-u$ of the members of $\mathcal O$ that meet $F$ to all members of $\mathcal Z$ that miss $F$. Then $g=t-(a-u)$ members of $\mathcal O$ that meet $F$ remain. We get a family of $a$ sets without mismatch and $g$ sets with one mismatch, so $\Pj_{j-1}(a+g,a)$ holds by induction. Substituting $t=g+a-u$ in \eqref{eq:no} gives $(a-u)(j-2)+p-g\le H$, so $g\ge p-H$. If $p\ge H$, Lemma~\ref{lem:mono} gives $\Pj_{j-1}(a+p-H,a)$. If $p<H$, it gives $\Pj_{j-1}(a,x^*)$, since $a+g\ge a\ge x^*$.
+\end{proof}
+
+\subsection{The upper bound}
+
+For $e=1$ the alive elements of the chain game have the classes $(0,0)$, $(1,0)$ and $(0,1)$. We write a state as $(a,b,o)$ and count the empty set in the class of its mismatch number. There are three phases.
+\begin{itemize}
+\item Phase 0: no YES answer yet. Then $o=0$, and $a\ge1$ counts the empty set.
+\item Phase 1: one YES answer. Then $o\ge1$ counts the empty set.
+\item Phase 2: at least two YES answers. The empty set is dead.
+\end{itemize}
+A query of type $0$ contains $x$ elements of class $(0,0)$ and $y$ of class $(1,0)$. In phases 1 and 2 there is also a query of type $1$, which contains all elements of layer $0$ and $g$ elements of class $(0,1)$. Queries of higher type contain all alive elements and have the same effect as a query of type $1$ that contains all elements of layer $1$. The rules of Section~\ref{sec:chain} give the children
+\begin{equation}\label{eq:moves}
+\begin{array}{lll}
+\text{type }0:&\text{YES}\to(x,\,y,\,a-x),&\text{NO}\to(a-x,\,b-y+x,\,o);\\
+\text{type }1:&\text{YES}\to(a,\,b,\,g),&\text{NO}\to(0,\,a,\,o-g).
+\end{array}
+\end{equation}
+Since the empty set is in no query, we need $x\le a-1$ in phase 0 and $g\le o-1$ in phase 1. The weight of a state at level $j$ is $(j+1)a+b+o=ja+p+b$ with $p=a+o$. A state is won at level $0$ if and only if $a+b+o\le1$.
+
+\begin{proposition}\label{prop:Up}
+Let $(a,b,o)$ be a state at level $j$ in one of the three phases, and put $p=a+o$. If
+\[
+\textup{(W)}\quad ja+p+b\le2^j\qquad\text{and}\qquad\textup{(P)}\quad\Pj_j(p,a),
+\]
+then the state is won, except possibly if
+\[
+\textup{(X)}\quad\text{the phase is $1$ or $2$, }\ j\ge6,\ a=7,\ b\le5,\ o=2^j-7j-12 .
+\]
+\end{proposition}
+
+\begin{proof}
+For $j\le8$ this is a finite computation: for all states of weight at most $2^j+2$ in all three phases, the game was solved directly from \eqref{eq:moves}, and a state is won if and only if (W) and (P) hold and (X) does not. (States of larger weight are lost by the volume bound.) At level $8$ there are $681\,009$ such states. The states (X) at levels $6$, $7$ and $8$ are lost.
+
+Let $j\ge9$, $H=2^{j-1}$ and $\sigma=\sigma_{j-1}=\frac{(j-2)(j-3)}2-1\ge20$. Assume the claim for level $j-1$, and let (W) and (P) hold and (X) not. We use $a\le2^j/(j+1)<H$, which follows from (W) and $p\ge a$.
+
+\emph{Case A: $p\ge H$.} Then $o>0$, and the phase is $1$ or $2$. We take the query of type $1$ with $g=p-H=o-(H-a)$. Then $0\le g\le o-1$, so the query is allowed in phase 1 too, and the empty set is dead in the YES child. The YES child $(a,b,g)$ has weight $ja+p+b-H\le H$, and $\Pj_{j-1}(a+g,a)$ holds by (P). If it were of the form (X), then $a=7$, $b\le5$ and $o=g+H-7=2^j-7j-12$, and the state itself would be of the form (X). The NO child $(0,a,H-a)$ has weight $H$, and $\Pj_{j-1}(H-a,0)$ holds by the last sentence of the proof of Lemma~\ref{lem:slack}. The NO child has $a=0$, so it is not of the form (X). So both children are won.
+
+\emph{Case B: $p<H$.} By (P), $\Pj_{j-1}(a,x^*)$ holds, and $a-x^*\le d$ gives $(j-1)(a-x^*)+p\le H$. Put $\bar a=a$ in phases 1 and 2, and $\bar a=a-1$ in phase 0. In phase 0 we have $p=a\ge1$ and $H-a\ge H\frac{j-1}{j+1}\ge j-1$, so $d\ge1$. Hence $x^*\le\bar a$ in all phases. We take the query of type $0$ with
+\[
+x=\min\bigl(\bar a,\,\max(x^*,\sigma)\bigr),\qquad y=\max\bigl(0,\,(j-1)(a-x)+p+b-H\bigr) .
+\]
+Then $x^*\le x\le\bar a$, so $(j-1)(a-x)+p\le H$ and $0\le y\le b$. Both children satisfy (W) and (P) if
+\begin{enumerate}
+\item[(1)] $(j-1)x+a+y\le H$,
+\item[(2)] $(j-1)(a-x)+p+b-y\le H$,
+\item[(3)] $\Pj_{j-1}(a,x)$,
+\item[(4)] $\Pj_{j-1}(p-x,a-x)$.
+\end{enumerate}
+The choice of $y$ gives (2). If $y>0$, the left side of (1) equals $ja+p+b-H\le H$. If $y=0$, (1) is the weight inequality in (3).
+
+\emph{Proof of \textup{(3)}.} This is clear if $x=x^*$. Otherwise $x^*<x\le\sigma$, and $a\le x^*+d<\sigma+\frac H{j-1}$. So
+\[
+(j-1)x+a+\sigma\le(j+1)\sigma_{j-1}+\frac H{j-1}\le H .
+\]
+The last inequality holds for $j=9$, where it reads $232\le256$. From $j$ to $j+1$ the term $(j+1)\sigma_{j-1}$ grows by the factor $\frac{(j+2)\sigma_j}{(j+1)\sigma_{j-1}}$, which is $1.485$ for $j=9$ and decreases in $j$, while $H\bigl(1-\frac1{j-1}\bigr)$ more than doubles. So it holds for all $j\ge9$, and Lemma~\ref{lem:slack} gives (3).
+
+\emph{Proof of \textup{(4)}.} If $x=a$, then (4) is $\Pj_{j-1}(o,0)$, which holds as $o\le p<H$. If $x\ge\sigma$, then $(j-1)(a-x)+(p-x)\le H-x\le H-\sigma$, and Lemma~\ref{lem:slack} applies. Otherwise $x=\bar a=a-1$ in phase 0, the pair is $(1,1)$ because $p=a$, and $j\le H-\sigma$, so Lemma~\ref{lem:slack} applies again.
+
+\emph{No child is of the form \textup{(X)}.} If $x<\sigma$, then $x=\bar a$ and $a-x\le1$. If the YES child $(x,y,a-x)$ were of the form (X), then $x=7<\sigma$, but $a-x=2^{j-1}-7(j-1)-12\ge188$. If the NO child $(a-x,b-y+x,o)$ were, then $a-x=7$, so $x\ge\sigma\ge20$ and $b-y+x\ge20>5$.
+
+The children lie in the phases described above: in phase 0 we have $a-x\ge1$, so the empty set is counted in the class $(0,1)$ of the YES child and in the class $(0,0)$ of the NO child; in phase 1 the NO child keeps $o$, and the empty set is dead in the YES child. By induction both children are won.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:one}]
+Let $m=n+1\ge2$. For $q\le2$ we have $m(q+1)>2^q$, so $A_1(n)\ge3$ by \eqref{eq:basic}. Let $q\ge3$. If $A_1(n)\le q$, then $\Pj_q(m,m)$ holds by Proposition~\ref{prop:L}. If $\Pj_q(m,m)$ holds, then the state $(m,0,0)$ in phase 0 is won at level $q$ by Proposition~\ref{prop:Up}, so $A_1(n)\le C_1(n)\le q$. Lemma~\ref{lem:form} translates $\Pj_q(m,m)$ into \eqref{eq:star}.
+\end{proof}
+
+\subsection{Consequences}
+
+For $q\ge3$ let $M(q)$ be the largest $m$ with $\Pj_q(m,m)$, and let $U(q)$ be the largest $m$ with $q_1(m)\le q$. By Lemma~\ref{lem:mono} and Theorem~\ref{thm:one}, $A_1(n)\le q$ if and only if $n+1\le M(q)$; and $M(q)\le U(q)$ by \eqref{eq:basic}.
+
+\begin{corollary}\label{cor:suff}
+Let $q\ge3$ and
+\begin{equation}\label{eq:suff}
+(n+1)(q+1)\le2^q-\frac{(q-1)(q-2)}2+1 .
+\end{equation}
+Then $A_1(n)\le q$. If this holds with $q=q_1(n+1)$, then $A_1(n)=q_1(n+1)$.
+\end{corollary}
+
+\begin{proof}
+This is Lemma~\ref{lem:slack} with $j=q$ and $p=a=n+1$, together with Theorem~\ref{thm:one}.
+\end{proof}
+
+To our knowledge Corollary~\ref{cor:suff} is new.
+
+\begin{corollary}[de Gaspari \cite{dG2}]\label{cor:within}
+For all $n\ge1$, $q_1(n+1)\le A_1(n)\le q_1(n+1)+1$. For $k\ge3$ and $n+1=2^{2^k-k-1}$ we have $q_1(n+1)=2^k-1$ and $A_1(n)=2^k$.
+\end{corollary}
+
+\begin{proof}
+Let $q=q_1(n+1)$. Then $q\ge3$ and $(n+1)(q+1)\le2^q$. By Corollary~\ref{cor:suff} for $q+1$, it is enough that $(n+1)(q+2)\le2^{q+1}-\sigma_{q+1}$. The left side is at most $2^q\frac{q+2}{q+1}$, so it is enough that $\sigma_{q+1}=\frac{q(q-1)}2-1\le2^q\frac q{q+1}$, which holds for $q\ge3$. In the second statement, $(n+1)(q+1)=2^q$ for $q=2^k-1$, and $n+1$ is even, so $q_1(n+1)=q$; Example~\ref{ex:hamming} gives $A_1(n)>q$.
+\end{proof}
+
+De Gaspari states the upper bound with the volume bound: if $(n+1)(q+1)\le2^q$ and $q\ge7$, then $q+1$ queries suffice. He notes that an upper bound also follows from a bound of Spencer for comparison questions.
+
+\begin{corollary}\label{cor:exceptions}
+We have $A_1(n)=q_1(n+1)+1$ if and only if $M(q)<n+1\le U(q)$ for some $q\ge3$. For each $q\ge3$ there are at most $\frac{q(q-1)}{2(q+1)}<\frac q2$ such $n$. Hence the number of $n\le N$ with $A_1(n)\ne q_1(n+1)$ is $O((\log N)^2)$.
+\end{corollary}
+
+\begin{proof}
+Deleting objects keeps a state of the R\'enyi--Ulam game won, so $q_1(m)$ is non-decreasing in $m$, and $q_1(m)\le q$ if and only if $m\le U(q)$.
+
+If $M(q)<n+1\le U(q)$, then $q_1(n+1)\le q<A_1(n)\le q_1(n+1)+1$, so $q_1(n+1)=q$ and $A_1(n)=q+1$. Conversely, if $A_1(n)=q_1(n+1)+1$, then $q=q_1(n+1)$ has the stated property. We have $U(q)\le\frac{2^q}{q+1}$, and Corollary~\ref{cor:suff} gives $M(q)\ge\bigl\lfloor\frac{2^q-\sigma_q}{q+1}\bigr\rfloor\ge\frac{2^q-\sigma_q-q}{q+1}$. So $U(q)-M(q)\le\frac{\sigma_q+q}{q+1}=\frac{q(q-1)}{2(q+1)}$. For $n\le N$ only $O(\log N)$ values of $q$ are relevant.
+\end{proof}
+
+De Gaspari \cite{dG2} shows that only two values are possible and leaves open which one occurs for a given $n$; his table \cite{dG1} decides this for each $n$. To our knowledge the description and the count in Corollary~\ref{cor:exceptions} are new. The next statement is not stated in the earlier work.
+
+\begin{corollary}\label{cor:promise}
+Let $n\ge2$. If $E$ is known to be nonempty, the least number of queries that suffices in the worst case, with at most one lie, is $A_1(n-1)$.
+\end{corollary}
+
+\begin{proof}
+\emph{Upper bound.} We run an optimal strategy for $[n-1]$, where empty $E\cap[n-1]$ is allowed. The set $E\cap[n-1]$ is alive at the leaf that is reached. If the label is ``empty'', then $E\cap[n-1]=\emptyset$, so $E=\{n\}$, and we name $n$. If the label is an element, then $\emptyset$ is not alive, so $E\cap[n-1]$ is nonempty and contains the label.
+
+\emph{Lower bound.} Let $q$ queries suffice when $E\ne\emptyset$ is promised. The claim in the proof of Proposition~\ref{prop:L} holds in this situation for families of nonempty sets, because its proof uses only the members of $\mathcal D$ and unions of them. With $\mathcal D=\{\{1\},\dots,\{n\}\}$ we obtain $\Pj_q(n,n)$. The weight inequality $n(q+1)\le2^q$ with $n\ge2$ gives $q\ge3$. So $A_1(n-1)\le q$ by Theorem~\ref{thm:one}.
+\end{proof}
+
+Table~\ref{tab:one} gives $M(q)$ and $U(q)$ for $q\le20$. For $5\le q\le12$ the values $M(q)-1$ are in the table of \cite{dG1}. Figure~\ref{fig:gap} shows the difference $U(q)-M(q)$, which by Corollary~\ref{cor:exceptions} is the number of exceptions that belong to $q$.
+
+\begin{proposition}[computed]\label{prop:gap}
+The entries of Table~\ref{tab:one} are exact. We have $U(q)-M(q)\ge1$ for $7\le q\le1200$, and $U(1000)-M(1000)=247$.
+\end{proposition}
+
+\begin{table}[t]
+\centering\small
+\begin{tabular}{lrrrrrrrrr}
+\hline
+$q$&$3$&$4$&$5$&$6$&$7$&$8$&$9$&$10$&$11$\\
+$M(q)$&$2$&$2$&$4$&$8$&$15$&$27$&$49$&$90$&$168$\\
+$U(q)$&$2$&$2$&$4$&$8$&$16$&$28$&$50$&$92$&$170$\\
+\hline
+$q$&$12$&$13$&$14$&$15$&$16$&$17$&$18$&$19$&$20$\\
+$M(q)$&$312$&$582$&$1089$&$2045$&$3852$&$7279$&$13792$&$26211$&$49927$\\
+$U(q)$&$314$&$584$&$1092$&$2048$&$3854$&$7280$&$13796$&$26214$&$49932$\\
+\hline
+\end{tabular}
+\caption{One lie: $M(q)$ is the largest $n+1$ with $A_1(n)\le q$, and $U(q)$ is the largest $m$ with $q_1(m)\le q$.}
+\label{tab:one}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[x=0.22cm,y=0.22cm,font=\footnotesize]
+\draw (1.5,0) -- (62,0);
+\draw (1.5,0) -- (1.5,14);
+\foreach \y in {0,5,10} \draw (1.5,\y) -- (0.9,\y) node[left]{$\y$};
+\foreach \x in {10,20,30,40,50,60} \draw (\x,0) -- (\x,-0.5) node[below]{$\x$};
+\foreach \g [count=\i from 3] in {0,0,0,0,1,1,1,2,2,2,2,3,3,2,1,4,3,5,4,4,4,4,5,5,6,5,6,5,7,7,6,8,7,6,8,8,7,7,7,8,8,8,9,9,8,10,10,10,10,9,10,9,11,11,11,13,13,13}
+  \fill[black!55] (\i-0.35,0) rectangle (\i+0.35,\g);
+\node[below] at (62.8,0) {$q$};
+\end{tikzpicture}
+\caption{The number $U(q)-M(q)$ of values $n$ with $q_1(n+1)=q$ and $A_1(n)=q+1$, for $3\le q\le60$.}
+\label{fig:gap}
+\end{figure}
+
+\section{The two-lie R\'enyi--Ulam game for even \texorpdfstring{$m$}{m}}\label{sec:ulam}
+
+This section proves Theorem~\ref{thm:U}. A state at level $l$ is written $(a,b,c)$, where $a$, $b$, $c$ are the numbers of objects with $0$, $1$, $2$ mismatches. Its weight is $w=aV(l)+b(l+1)+c$. A question with $x$, $y$, $z$ objects of the three kinds has the children
+\[
+\text{YES}\to(x,\,a-x+y,\,b-y+z),\qquad\text{NO}\to(a-x,\,b-y+x,\,c-z+y),
+\]
+and by \eqref{eq:cons} the weight of the YES child minus the weight of the NO child is
+\begin{equation}\label{eq:D2}
+D=(2x-a)\tbinom{l-1}2+(2y-b)(l-1)+(2z-c) .
+\end{equation}
+
+\subsection{The first two questions}
+
+Let $mV(q)\le2^q$ and $s=2^q-mV(q)$.
+
+\begin{proof}[Proof of Theorem~\ref{thm:U}\textup{(b)}]
+Suppose that $q$ questions suffice. Both children of the first question have weight at most $2^{q-1}$, and their sum is $2^q-s$, so $|2x-m|\binom{q-1}2\le s<\binom{q-1}2$. Hence $2x=m$, which is impossible for odd $m$. Let $m=2h$. Both children are $(h,h,0)$, of weight $2^{q-1}-\frac s2$. Let the second question contain $x$ and $y$ objects of the two kinds. Both of its children have weight at most $2^{q-2}$, so $|D|\le\frac s2$, where
+\begin{equation}\label{eq:D3}
+D=(q-2)\Bigl[(2x-h)\frac{q-3}2+(2y-h)\Bigr] .
+\end{equation}
+We show that $|D|\ge\Delta(h,q)$, which contradicts $s<2\Delta(h,q)$. If $\Delta(h,q)=0$, there is nothing to prove. Otherwise $h$ is odd, and $2x-h$ and $2y-h$ are odd. If $q\equiv3\pmod4$, then $\frac{q-3}2$ is even, the bracket is odd, and $|D|\ge q-2$. If $q$ is even, then $(2x-h)\frac{q-3}2$ is half an odd integer, so the bracket is not an integer, and $|D|\ge\frac{q-2}2$.
+\end{proof}
+
+From now on we assume the hypotheses of Theorem~\ref{thm:U}(a): $q\ge50$, $m=2h$, $2^{q-1}\le mV(q)$ and $s\ge2\Delta(h,q)$. The first question contains $h$ objects, and both children are $(h,h,0)$ with weight $2^{q-1}-\frac s2$. The second question contains $x=\lfloor h/2\rfloor$ objects of the first kind and $y$ of the second, where $y$ is chosen such that $|D|=\Delta(h,q)$ in \eqref{eq:D3}. For even $h$ we take $y=h/2$. For odd $h$ we have $2x-h=-1$, and we take $2y-h=v$, where $v$ is an odd integer nearest to $\frac{q-3}2$. This number is odd for $q\equiv1\pmod4$, even for $q\equiv3\pmod4$, and half an odd integer for even $q$, so its distance to $v$ is $0$, $1$ and $\frac12$, respectively, as required. Moreover $0<v\le\frac{q-1}2$. As $h\ge2^{q-2}/V(q)$ is much larger than $q$, the number $y=\frac{h+v}2$ is at most $h$. Since $|D|=\Delta(h,q)\le\frac s2$, all states at level $q-2$ have weight at most $2^{q-2}$.
+
+\subsection{The halving step}
+
+\begin{lemma}\label{lem:S}
+Let $l\ge2$, and let $(a,b,c)$ be a state at level $l$ with weight $w\le2^l$ and $c\ge\binom l2$. There is a question with $x=\lfloor a/2\rfloor$, $y=\lfloor b/2\rfloor$ and $0\le2z-c\le\binom{l-1}2+l$ such that both children have weight at most $2^{l-1}$.
+\end{lemma}
+
+\begin{proof}
+Put $T=(2x-a)\binom{l-1}2+(2y-b)(l-1)$. Then $0\le-T\le\binom{l-1}2+(l-1)=\binom l2\le c$. As $z$ runs through $0,\dots,c$, the number $2z-c$ runs through all integers in $[-c,c]$ of the parity of $c$. So it can be chosen to be $-T$ or $-T+1$; in the second case $-T\ne c$, so $-T+1\le c$. Then $D=T+(2z-c)\in\{0,1\}$ by \eqref{eq:D2}. If $D=0$, both children have weight $\frac w2\le2^{l-1}$. If $D=1$, then $w$ is odd, so $w\le2^l-1$, and the larger child has weight $\frac{w+1}2\le2^{l-1}$.
+\end{proof}
+
+We apply Lemma~\ref{lem:S} at the levels $l=q-2,q-3,\dots,11$. We have to check that the class of objects with two mismatches is large enough. For this we compare the states with the ideal values
+\[
+\alpha_k=\frac m{2^k},\qquad\beta_k=k\,\frac m{2^k},\qquad\gamma_k=\binom k2\frac m{2^k}
+\]
+at depth $k=q-l$, which satisfy $\alpha_{k+1}=\frac{\alpha_k}2$, $\beta_{k+1}=\frac{\alpha_k+\beta_k}2$ and $\gamma_{k+1}=\frac{\beta_k+\gamma_k}2$.
+
+\begin{lemma}\label{lem:dev}
+Every state $(a,b,c)$ reached at depth $k\ge2$, at level $l=q-k\ge10$, satisfies $|a-\alpha_k|<1$ and
+\[
+|b-\beta_k|\le2+\frac{q+1}{2^k},\qquad|c-\gamma_k|\le V(l)+l+5+\frac{(k-1)(q+1)}{2^k} .
+\]
+\end{lemma}
+
+\begin{proof}
+Let $\varepsilon_a(k)$, $\varepsilon_b(k)$, $\varepsilon_c(k)$ be the largest deviations at depth $k$. For $k=2$ and even $h$ all states are $(\frac h2,h,\frac h2)$, and the deviations are $0$. For odd $h$ the two children of $(h,h,0)$ are
+\[
+\Bigl(\frac{h-1}2,\ h+\frac{1+v}2,\ \frac{h-v}2\Bigr),\qquad\Bigl(\frac{h+1}2,\ h-\frac{1+v}2,\ \frac{h+v}2\Bigr),
+\]
+so $\varepsilon_a(2)\le\frac12$, $\varepsilon_b(2)\le\frac{q+1}4$ and $\varepsilon_c(2)\le\frac{q-1}4$.
+
+In a step by Lemma~\ref{lem:S} from level $l$ to level $l-1$, the new first entry is $\frac a2$ up to $\frac12$. The new second entry is $\lceil\frac a2\rceil+\lfloor\frac b2\rfloor$ or $\lfloor\frac a2\rfloor+\lceil\frac b2\rceil$, which is $\frac{a+b}2$ up to $\frac12$. The new third entry is $\lceil\frac b2\rceil+z$ or $\lfloor\frac b2\rfloor+c-z$, which is $\frac{b+c}2$ up to $\frac12+\frac12\bigl(\binom{l-1}2+l\bigr)$. Hence
+\[
+\varepsilon_a(k+1)\le\tfrac12\varepsilon_a(k)+\tfrac12,\qquad\varepsilon_b(k+1)\le\tfrac12(\varepsilon_a(k)+\varepsilon_b(k))+\tfrac12,
+\]
+\[
+\varepsilon_c(k+1)\le\tfrac12(\varepsilon_b(k)+\varepsilon_c(k))+\tfrac12+\tfrac12\Bigl(\tbinom{l-1}2+l\Bigr).
+\]
+The three bounds hold for $k=2$, and they follow by induction on $k$. For $\varepsilon_a$ and $\varepsilon_b$ this is immediate. For $\varepsilon_c$ the terms with $q+1$ add up to $\frac{k(q+1)}{2^{k+1}}$, and by $V(l)=V(l-1)+l$ and $\binom{l-1}2=V(l-1)-l$ the others add up to
+\[
+\tfrac12\bigl(2+V(l)+l+5+1+\tbinom{l-1}2+l\bigr)=V(l-1)+(l-1)+5 .
+\]
+\end{proof}
+
+\subsection{The third class is large enough}
+
+Let $11\le l\le q-2$ and $k=q-l$. Lemma~\ref{lem:S} needs $c\ge\binom l2$. By Lemma~\ref{lem:dev} and $\binom l2\le V(l)$ it is enough that
+\begin{equation}\label{eq:rich}
+\gamma_k\ge2V(l)+l+5+\frac{(k-1)(q+1)}{2^k} .
+\end{equation}
+From $m\ge2^{q-1}/V(q)$ we get $\gamma_k\ge\binom k2\,2^{l-1}/V(q)$.
+
+\emph{Let $11\le l\le\frac q2$.} Then $k\ge\frac q2\ge25$, so $\binom k2\ge\frac{q(q-2)}8\ge\frac{V(q)}5$, where the last inequality holds for $q\ge15$. Moreover $q+1\le2k+1$, so the last term of \eqref{eq:rich} is less than $1$. So it is enough that $2^{l-1}\ge10V(l)+5l+30$. For $l=11$ this reads $1024\ge755$, and when $l$ increases by one, the right side grows by $10l+15$, which is less than the right side itself. So it holds for all $l\ge11$.
+
+\emph{Let $\frac q2<l\le q-2$.} Then $\binom k2\ge1$, $2^{l-1}\ge2^{(q-1)/2}$ and $\frac{k-1}{2^k}\le\frac14$. So it is enough that
+\[
+2^{(q-1)/2}\ge V(q)\Bigl(2V(q)+\frac{5q}4+6\Bigr) .
+\]
+For $q=50$ the right side is less than $3.35\cdot10^6$, and the left side is greater than $2.3\cdot10^7$. When $q$ increases by one, the left side grows by the factor $\sqrt2$ and the right side by a factor below $1.1$. So the inequality holds for all $q\ge50$.
+
+\subsection{The end}
+
+By the last two subsections, the strategy reaches level $10$ with weight at most $2^{10}$. There $k=q-10\ge40$. Since $m\le2^q/V(q)$, we have $\alpha_k\le\frac{1024}{V(q)}<1$, so $a<2$. Further $\beta_k\le\frac{1024(q-10)}{V(q)}$, which decreases for $q\ge21$ and is less than $33$ for $q=50$, so $b<33+3=36$ by Lemma~\ref{lem:dev}.
+
+\begin{proposition}[computed]\label{prop:base10}
+Every state $(a,b,c)$ of the two-lie R\'enyi--Ulam game at level $10$ with $a\le2$, $b\le60$ and weight at most $1024$ is won.
+\end{proposition}
+
+This completes the proof of Theorem~\ref{thm:U}. There are $183$ pairs $(a,b)$ to consider in Proposition~\ref{prop:base10}. For each it is enough to test the largest possible $c$, because deleting objects keeps a state won.
+
+\section{The computations}\label{sec:comp}
+
+All computations use exact integer arithmetic. They are of four kinds.
+
+\paragraph{The R\'enyi--Ulam game.} For two lies, let $c_l(a,b)$ be the largest $c$ such that the state $(a,b,c)$ is won at level $l$, with $c_l(a,b)=-1$ if there is none. Deleting objects keeps a state won, so these numbers describe all won states. If $x$ and $y$ are fixed, a number $z$ exists such that both children are won if and only if $c\le c_{l-1}(x,a-x+y)+c_{l-1}(a-x,b-y+x)-b$, provided that $c_{l-1}(x,a-x+y)\ge b-y$ and $c_{l-1}(a-x,b-y+x)\ge y$. So $c_l(a,b)$ is the maximum of the right side over all $x\le a$ and $y\le b$ that satisfy the two conditions, and $-1$ if there are none; at level $0$ it is $1-a-b$ if $a+b\le1$ and $-1$ otherwise. This decides Proposition~\ref{prop:base10}, the first row of Table~\ref{tab:two}, and the three facts used for Theorem~\ref{thm:C}(b). It is complete, because all questions are considered. For the larger states in Theorem~\ref{thm:C}(a) with $q<50$, and for the three-lie states of Proposition~\ref{prop:three}, a strategy was searched among questions that nearly halve each class. A strategy found in this way is a finite list of states and questions that ends in states won according to the exact table, and it is checked by following both answers from every state. Only wins are claimed from this search.
+
+\paragraph{The chain game.} The two-lie chain game was solved by recursion over all queries of the types $0$, $1$, $2$ with a table of the states already decided. This gives Propositions~\ref{prop:base} and~\ref{prop:small}(a), including the loss for $n=7$ with nine queries. Proposition~\ref{prop:small}(b) follows all states that the balanced sweep reaches from the six start states. For one lie, all states of weight at most $2^j+2$ at the levels $j\le8$ were solved with the moves \eqref{eq:moves}, without using any monotonicity, and compared with Proposition~\ref{prop:Up}. If (X) and the predicate $\Pj_j$ are ignored and only the weight is tested, the comparison fails for $2194$ states at level $8$; so the comparison is able to detect errors.
+
+\paragraph{Strategies and losses for all queries.} The strategies for $(n,q)=(7,9)$, $(14,10)$, $(25,11)$ and $(45,12)$ were found by using chain queries as long as more than four queries are left, and arbitrary queries afterwards. Consider a leaf and a set $\Lambda$ of at most two queries on its path, taken as the lies. Let $S$ be the set of elements outside all queries of the path whose answer, corrected by $\Lambda$, is NO. If the leaf is labelled $y\in[n]$, some set $E$ with $y\notin E$ is compatible with the corrected answers if and only if the largest candidate, $S\setminus\{y\}$, meets every query whose corrected answer is YES. If it is labelled ``empty'', the same test is made for a nonempty $S$. So a leaf is tested by finitely many conditions, and all sets $E$ are covered. For $n=7$ and $n=14$ the strategies were also played against all sets $E$ and all placements of lies. The losses for $n=15$, $26$, $47$ are searches for a refutation in the sense of Section~\ref{sec:more}; the same search does not refute $n=14$ with ten queries or $n=25$ with eleven, where strategies exist. The three-lie chain strategy of Theorem~\ref{thm:F} was found by a search that restricts the queries considered; its table is verified as described in the proof of the theorem.
+
+\paragraph{Arithmetic.} The hypotheses of Theorem~\ref{thm:C}(a) were tested for all $8\le q\le2000$, the powers of two in Proposition~\ref{prop:RN}(b) for all $2\le e\le40$ and $q\le3000$, and the recursion \eqref{eq:rec} was evaluated for all $q\le1200$. Pelc's inequality for $(m,q)$ implies the one for $(m,q+1)$, so $U(q)$ is the largest $m$ that satisfies it at $q$. In \eqref{eq:R} the left side is, as a function of $s_1$, the distance between a number and the terms of an arithmetic progression, so its minimum is attained at one of the two nearest terms.
+
+\paragraph{Verification.} Each of the results above was obtained by at least two programs that share no code, or, for strategies, checked by at least two verifiers that share no code and read only the strategy. For Theorem~\ref{thm:C}(a) the strategy of Section~\ref{sec:ulam} was moreover followed through all states that it reaches, for each of the $490$ values of $q$, with its last states looked up in the exact table at level $10$; so for these $q$ the equality $q_2(m)=q$ does not depend on the estimates of Section~\ref{sec:ulam}. Each of the four trees is rejected when the two subtrees of its root are exchanged, and strategy tables with a changed first question are rejected. For one lie, the strategy of Section~\ref{sec:one} was written out as a tree for $n=M(q)-1$ and $3\le q\le14$, and each tree passes the test for all sets $E$.
+
+\paragraph{Formalization.} The following is formalized in Lean~4 with Mathlib, for every number of lies: the definition of a correct strategy, shown equivalent to correctness against every $E$ and every placement of at most $e$ lies; Lemma~\ref{lem:disjoint}; the bound $(n+1)V_e(q)\le2^q$ and the reduction to the R\'enyi--Ulam game in Corollary~\ref{cor:lower}; Lemma~\ref{lem:chain}; the number of leaves of a complete tree at which a set is alive; and the fact that after two YES answers a pair joined as in the proof of Lemma~\ref{lem:R} has no mismatch. Also formalized are $8V_2(q)=(2q+1)^2+7$, $V_2(90)=2^{12}$, $V_3(23)=2^{11}$, and the fact that $(4s_1-m)(q-1-e)=me$ has no integer solution in the cases of Example~\ref{ex:hamming}, of $m=2^{78}$ and of Theorem~\ref{thm:F}. Proposition~\ref{prop:RN}(a) is formalized under one named hypothesis, Nagell's theorem on $x^2+7=2^c$. Nothing else in this paper is formalized.
+
+\section{Open questions}\label{sec:open}
+
+\begin{question}
+For which $n$ is $A_2(n)=q_2(n+1)+1$? Are there infinitely many such $n$? By Theorem~\ref{thm:C} it would be enough to find infinitely many $q$ that satisfy the hypotheses there; these are conditions on $2^q$ modulo $4V(q)$ and on $m$ modulo $4\binom{q-2}2$. The smallest undecided case is $n=46$: is $A_2(46)$ equal to $12$ or to $13$?
+\end{question}
+
+\begin{question}
+Is $A_e(n)\le q_e(n+1)+1$ for all $e\ge3$ and all $n$? The bound \eqref{eq:rivest} gives only $q_e(n+1)+e$. Are $A_3(775)=21$ and $A_3(7215)=25$?
+\end{question}
+
+\begin{question}
+Is there, for every $e\ge3$, an $n$ with $A_e(n)<C_e(n)$?
+\end{question}
+
+\begin{question}
+For one lie, is $U(q)-M(q)\ge1$ for all $q\ge7$, and is this difference unbounded?
+\end{question}
+
+\section*{Acknowledgements}
+Bal\'azs Pej\'o was supported by the J\'anos Bolyai Research Scholarship of the Hungarian Academy of Sciences (BO/00148/26).
+
+\section*{Declaration of generative AI use}
+Bal\'azs Pej\'o, working with Claude Opus, found the results of this paper. Claude Opus wrote the arguments, the programs and the text, and Claude Fable and Claude Mythos checked them. The author takes full responsibility for the content of the published article.
+
+\section*{Data availability statement}
+The supplementary material contains the strategy trees for two lies with $n=7,14,25,45$, the trees for one lie with $n=M(q)-1$ and $3\le q\le14$, the table of the three-lie strategy of Theorem~\ref{thm:F}, the strategies for the R\'enyi--Ulam game used for Theorem~\ref{thm:C}(a) and Proposition~\ref{prop:three}, the programs that decide Propositions~\ref{prop:base}, \ref{prop:small}, \ref{prop:RN}(b), \ref{prop:table}, \ref{prop:gap} and~\ref{prop:base10}, the levels $j\le8$ of Proposition~\ref{prop:Up} and the count in Theorem~\ref{thm:C}(a), the program that follows the strategy of Section~\ref{sec:ulam} for each of the $490$ values of $q$, a program that computes $A_1(n)$ for $n\le5$ and $A_2(n)$ for $n\le4$ from the definition, the verifiers for the strategies, the controls that must fail, and the Lean~4 formalization described in Section~\ref{sec:comp}. A program that reports a strategy writes it out, and a separate verifier checks it by reading only the strategy.
+
+{\small\begin{thebibliography}{99}
+
+\bibitem{BMS06} Y.~Bugeaud, M.~Mignotte, S.~Siksek, Classical and modular approaches to exponential Diophantine equations II. The Lebesgue--Nagell equation, \emph{Compositio Math.} \textbf{142} (2006), 31--62; arXiv:math/0405220.
+
+\bibitem{CR20} F.~Cicalese, M.~Rossi, On the multi-interval Ulam--R\'enyi game: for $3$ lies $4$ intervals suffice, \emph{Theoret. Comput. Sci.} \textbf{809} (2020), 339--356; arXiv:1708.08738v2 (theorem numbers of this version).
+
+\bibitem{CMP89} J.~Czyzowicz, D.~Mundici, A.~Pelc, Ulam's searching game with lies, \emph{J. Combin. Theory Ser. A} \textbf{52} (1989), 62--76.
+
+\bibitem{De00} C.~Deppe, Solution of Ulam's searching game with three lies or an optimal adaptive strategy for binary three-error-correcting codes, \emph{Discrete Math.} \textbf{224} (2000), 79--98.
+
+\bibitem{FMSL23} \'A.~X. Frakn\'oi, D.~\'A. M\'arton, D.~G. Simon, D.~A. Lenger, On the R\'enyi--Ulam game with restricted size queries, \emph{Discrete Optim.} \textbf{48} (2023), 100772; arXiv:2104.01664.
+
+\bibitem{dG1} T.~de Gaspari, Finding a good item with one unreliable answer, research draft and Lean sources, December 2026, not refereed, \url{https://github.com/ae-hackathons/finding-one}, commit \texttt{a923341a7a8b64b0c53736b5125af1f29f187faa}.
+
+\bibitem{dG2} T.~de Gaspari, The eighth question, text and Lean sources, December 2026, not refereed, \url{https://github.com/ae-hackathons/eighth-question}, commit \texttt{75d0d26aba32eedb5589c225ee283eb9f8b9e9db}.
+
+\bibitem{GK26} A.~Gupta, G.~O.~H. Katona, Finding one excellent element in case of one lie, \emph{J. Stat. Theory Pract.} \textbf{20} (2026), no.~2, article 47, doi:10.1007/s42519-026-00560-9; arXiv:2507.13948v1.
+
+\bibitem{Gu90} W.~Guzicki, Ulam's searching game with two lies, \emph{J. Combin. Theory Ser. A} \textbf{54} (1990), 1--19.
+
+\bibitem{Ja26} V.~Jandhyala, Even splitting in the R\'enyi--Ulam game: optimal with two lies, not with three or more, preprint, version 2, 24 November 2026, Zenodo, \url{https://doi.org/10.5281/zenodo.24526533}.
+
+\bibitem{Na61} T.~Nagell, The Diophantine equation $x^2+7=2^n$, \emph{Ark. Mat.} \textbf{4} (1961), 185--187.
+
+\bibitem{NS92} A.~Negro, M.~Sereno, Ulam's searching game with three lies, \emph{Adv. Appl. Math.} \textbf{13} (1992), 404--428.
+
+\bibitem{OW08} D.~Osthus, R.~Watkinson, A simple solution to Ulam's liar game with one lie, \emph{Elem. Math.} \textbf{63} (2008), 97--101; arXiv:0705.1220.
+
+\bibitem{Pe87} A.~Pelc, Solution of Ulam's problem on searching with a lie, \emph{J. Combin. Theory Ser. A} \textbf{44} (1987), 129--140.
+
+\bibitem{RMK78} R.~L. Rivest, A.~R. Meyer, D.~J. Kleitman, K.~Winklmann, J.~Spencer, Coping with errors in binary search procedures (preliminary report), in: \emph{Proceedings of the Tenth Annual ACM Symposium on Theory of Computing}, 1978, 227--232.
+
+\bibitem{WeG} E.~W. Weisstein, Golay code, \emph{MathWorld}, \url{https://mathworld.wolfram.com/GolayCode.html}.
+
+\bibitem{We} E.~W. Weisstein, Ramanujan's square equation, \emph{MathWorld}, \url{https://mathworld.wolfram.com/RamanujansSquareEquation.html}.
+
+\end{thebibliography}}
+
+\end{document}
