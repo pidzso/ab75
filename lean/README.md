@@ -64,7 +64,7 @@ The three no-split theorems hold for every integer s1; the range 0 <= s1 <= m/2 
 
 ## Hypotheses that stand for unformalized steps
 
-- `RamanujanNagell`, in `V2_power_of_two` and `V2_power_of_two_set`: for an integer x and a natural number k, x^2 + 7 = 2^k iff (|x|, k) is (1,3), (3,4), (5,5), (11,7) or (181,15). Cited theorem (Nagell, entry [Na61] of the paper). Only the direction from left to right is open; the other one is `ramanujanNagell_solutions`.
+- `RamanujanNagell`, in `V2_power_of_two` and `V2_power_of_two_set`: for an integer x and a natural number k, x^2 + 7 = 2^k iff (|x|, k) is (1,3), (3,4), (5,5), (11,7) or (181,15). Cited theorem (Nagell, entry [11] of the paper). Only the direction from left to right is open; the other one is `ramanujanNagell_solutions`.
 
 ## Not formalized
 
